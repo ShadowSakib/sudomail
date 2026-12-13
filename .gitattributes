@@ -1,0 +1,24 @@
+# Sudomail is built on macOS, Linux and Windows. Keep one line ending in the tree so the
+# scripts run under bash everywhere and `git apply` takes patches/gpui.patch unchanged
+# (scripts/gpui-patch.sh): a CRLF patch does not apply to the pristine crates.
+* text=auto eol=lf
+
+# Unified diffs are applied byte for byte, so never convert them.
+*.patch -text
+*.diff -text
+
+# Raster and archive files Git must not touch.
+*.png binary
+*.ico binary
+*.icns binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.gz binary
+*.crate binary
