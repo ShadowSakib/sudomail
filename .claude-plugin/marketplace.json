@@ -1,0 +1,13 @@
+{
+  "name": "sudomail",
+  "owner": { "name": "Sudomail", "url": "https://sudomail.app" },
+  "plugins": [
+    {
+      "name": "sudomail",
+      "source": "./assistants/claude-code",
+      "description": "Search, read and draft email in Sudomail from Claude Code.",
+      "category": "productivity",
+      "tags": ["email", "mail"]
+    }
+  ]
+}

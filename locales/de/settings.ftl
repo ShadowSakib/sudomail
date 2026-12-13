@@ -1,0 +1,577 @@
+# Settings › General
+
+settings-language = Sprache
+settings-language-detail = Menüs, Einstellungen und Hinweise. System nutzt die auf deinem { -device } eingestellte Sprache.
+settings-language-system = System
+
+# The sections, in the sidebar and as each page's title.
+settings-tab-general = Allgemein
+settings-tab-accounts = Konten
+settings-tab-appearance = Darstellung
+settings-tab-reading = Lesen
+settings-tab-composing = Verfassen
+settings-tab-notifications = Benachrichtigungen
+settings-tab-privacy = Datenschutz & Sicherheit
+settings-tab-assistants = Assistenten MCP
+settings-tab-shortcuts = Kurzbefehle
+settings-tab-about = Über
+settings-tab-diagnostics = Diagnose
+
+settings-cancel = Abbrechen
+
+# Placeholders of Settings' fields: a new signature's name, the name mail goes out with
+# (a sample person's name), an added address's name, and the shortcuts' search.
+settings-signature-name-placeholder = Ohne Titel
+settings-address-name-placeholder = Max Mustermann
+settings-alias-name-placeholder = Name
+settings-shortcuts-search = Kurzbefehle suchen
+
+# Settings › Diagnostics
+
+settings-diagnostics-detail = Ein Bericht darüber, wie es Sudomail geht, als Hilfe bei einem Problem, etwa einem Konto, das nicht fertig lädt. Er entsteht auf diesem Computer und geht nirgendwohin, bis du ihn sendest oder kopierst. Adressen, Passwörter und Anmeldungen sind verborgen, und keine deiner E-Mails ist darin.
+settings-diagnostics-making = Bericht wird erstellt …
+settings-diagnostics-email = Per E-Mail an den Support
+# { $address } is support's email address.
+settings-diagnostics-emailed = Eine Nachricht an { $address } ist im Hauptfenster geöffnet, mit dem Bericht im Anhang. Schreib dazu, was passiert ist, und sende sie dann.
+settings-diagnostics-copy = Kopieren
+settings-diagnostics-copied = Kopiert. Füge ihn in eine Nachricht an { $address } oder in einen Bericht auf GitHub ein.
+settings-diagnostics-log = Protokolldatei zeigen
+settings-diagnostics-refresh = Aktualisieren
+
+# Settings › Privacy & Security › Blocked senders
+
+settings-blocked = Blockierte Absender
+settings-blocked-what = Ihre E-Mails landen direkt im Label „Blockiert“, als gelesen markiert und ohne Benachrichtigung.
+settings-blocked-how = Um jemanden zu blockieren, öffne eine Nachricht der Person und wähle „Absender blockieren“ im Menü ⋯.
+settings-blocked-none = Niemand ist blockiert
+settings-blocked-unblock = Freigeben
+# Beside "Blocked senders" when no one is blocked (else the number).
+settings-blocked-count-none = Keine
+
+# A notice when the system refused to make Sudomail the default mail app.
+settings-mail-app-not-made =
+    { $os ->
+        [macos] macOS hat Sudomail nicht zur Standard-Mail-App gemacht. Versuch es gleich noch einmal.
+        [windows] Windows hat Sudomail nicht zur Standard-Mail-App gemacht. Versuch es gleich noch einmal.
+       *[linux] Dein System hat Sudomail nicht zur Standard-Mail-App gemacht. Versuch es gleich noch einmal.
+    }
+
+# The dialog before removing an account.
+settings-sign-out = Abmelden
+# { $email } is the account's address.
+settings-sign-out-title = Von { $email } abmelden?
+settings-sign-out-detail = Sudomail meldet sich ab und löscht die E-Mails des Kontos von diesem { -device }. Die E-Mails auf dem Server und deine anderen Konten bleiben, wie sie sind.
+
+# Settings › General
+
+settings-login = Sudomail bei der Anmeldung öffnen
+settings-check-every = Nach neuen E-Mails sehen
+# The choices of how often to check: "10 s", "1 min".
+settings-seconds = { $n } s
+settings-minutes = { $n } min
+settings-save-to = Anhänge speichern in
+settings-save-downloads = Downloads
+# The choice that picks a folder (before one is picked).
+settings-save-other = Andere …
+settings-save-ask = Jedes Mal fragen
+# The button of the system's folder picker.
+settings-save-choose = Auswählen
+# { $folder } is the folder's name.
+settings-save-ask-detail = Fragt bei jeder Datei, beginnend in { $folder }.
+settings-auto-update = Automatisch aktualisieren
+# What the update check does: where it looks differs (the Mac's feed is on sudomail.app,
+# Windows' on Sudomail's GitHub releases, Linux's package source).
+settings-auto-update-detail =
+    { $os ->
+        [macos] Sieht alle paar Stunden auf sudomail.app nach einer neuen Version, lädt sie im Hintergrund und bittet dich um einen Neustart. Die Prüfung sendet nichts außer der Anfrage.
+        [windows] Sieht alle paar Stunden in Sudomails Releases auf GitHub nach einer neuen Version, lädt sie im Hintergrund und bittet dich um einen Neustart. Die Prüfung sendet nichts außer der Anfrage.
+       *[linux] Sieht alle paar Stunden auf sudomail.app nach einer neuen Version und bietet sie an. Dein System installiert sie aus Sudomails Paketquelle, dann startest du neu. Die Prüfung sendet nichts außer der Anfrage.
+    }
+settings-mail-app = Standard-Mail-App
+settings-mail-app-make-default = Als Standard
+
+# Settings › Accounts
+
+settings-account-add = Konto hinzufügen
+settings-no-account = Noch kein Konto
+settings-drag-to-reorder = Zum Sortieren ziehen
+# Tooltips of an account's photo.
+settings-account-choose-picture = Bild auswählen
+settings-account-remove-picture = Bild entfernen
+settings-account-sign-in-again = Erneut anmelden
+settings-account-sign-in-again-tip = Mit neuem Passwort oder API-Schlüssel anmelden
+# A Fastmail account's button, for a new API token.
+settings-account-new-token = Neues Token
+settings-account-new-token-tip = Mit neuem API-Token anmelden
+settings-account-photo-sign-in-tip = Um dein Microsoft-Foto zu zeigen
+settings-account-photo-microsoft = Dein Microsoft-Foto zeigen
+settings-account-photo-microsoft-detail = Klicke oben auf „Erneut anmelden“, damit Microsoft es freigibt. Bis dahin kannst du ein eigenes Bild auswählen.
+settings-account-photo-google = Dein Google-Foto zeigen
+settings-account-photo-google-detail = Erlaube einmal in deinem Browser dein Basisprofil, mit genau diesem Konto.
+settings-account-photo-allow = Erlauben
+settings-account-photo-letter = Ein Buchstabe statt deines Fotos?
+settings-account-photo-letter-detail = Google gibt jeder App dieses Bild. Dein eigenes braucht die People API, eingeschaltet in Sudomails Google-Cloud-Projekt.
+settings-account-photo-check-again = Erneut prüfen
+settings-account-photo-none = Google hat kein Foto für dieses Konto
+settings-account-photo-none-detail = Falls du eines festgelegt hast, hält es dein Workspace-Admin vielleicht von Apps fern.
+
+# Settings › Appearance
+
+settings-theme = Erscheinungsbild
+settings-theme-system = System
+settings-theme-light = Hell
+settings-theme-dark = Dunkel
+settings-colors = Farben
+# The sets of colours' names.
+settings-colors-sudomail = Sudomail
+settings-colors-mono = Mono
+settings-colors-one = One
+settings-colors-nord = Nord
+settings-colors-jetbrains = JetBrains
+settings-colors-meridian = Meridian
+settings-interface-size = Größe der Oberfläche
+settings-interface-size-detail = Alles in Sudomails Fenstern ({ -alt }{ -mod }+ und { -alt }{ -mod }−)
+settings-text-size = Textgröße der E-Mails
+# { $size } is the size's name, in lowercase ("default").
+settings-text-size-detail = Der Text deiner E-Mails: { $size } ({ -mod }+ und { -mod }−)
+settings-app-icon = App-Symbol
+settings-inbox-type = Posteingangstyp
+settings-inbox-default = Standard
+settings-inbox-starred-first = Markierte zuerst
+settings-reading-pane = Lesebereich
+settings-pane-right = Rechts der Liste
+settings-pane-no-split = Keine Teilung
+settings-density = Dichte
+settings-density-default = Standard
+settings-density-comfortable = Großzügig
+settings-density-compact = Kompakt
+settings-subject-own-line = Betreff in eigener Zeile
+settings-subject-own-line-detail = In der Nachrichtenliste steht der Anfang der E-Mail unter dem Betreff.
+settings-row-buttons = Schaltflächen an einer Konversation, bis zu vier
+settings-row-button-done = Als erledigt markieren
+settings-row-button-snooze = Zurückstellen
+settings-row-button-remind = Erinnern, wenn keine Antwort kommt
+settings-row-button-read = Als gelesen oder ungelesen markieren
+settings-row-button-star = Markieren
+settings-row-button-trash = In den Papierkorb
+settings-row-button-spam = Spam melden
+settings-newest-first = Neueste Nachricht zuerst
+settings-newest-first-detail = Konversationen öffnen mit der neuesten Nachricht oben.
+settings-pictures = Profilbilder
+
+# The mail text size's names, in Settings and over each message.
+settings-text-size-small = Klein
+settings-text-size-default = Standard
+settings-text-size-medium = Mittel
+settings-text-size-large = Groß
+settings-text-size-extra-large = Sehr groß
+settings-text-size-huge = Riesig
+settings-text-size-largest = Am größten
+# The popover's line and a notice: { $size } is the size's name ("Large text size").
+settings-text-size-named = Textgröße: { $size }
+settings-text-size-back-to-default = Zurück zu Standard
+
+# The app icons' names (Settings › Appearance › App Icon).
+settings-app-icon-sudomail = Sudomail
+settings-app-icon-daybreak = Morgengrauen
+settings-app-icon-borealis = Borealis
+settings-app-icon-ember = Glut
+settings-app-icon-tide = Gezeiten
+settings-app-icon-graphite = Graphit
+settings-app-icon-paper = Papier
+settings-app-icon-full-moon = Vollmond
+settings-app-icon-synthwave = Synthwave
+settings-app-icon-sakura = Sakura
+settings-app-icon-spectrum = Spektrum
+settings-app-icon-luxe = Luxe
+settings-app-icon-detail = Wird { -dock } angezeigt, auch wenn Sudomail geschlossen ist.
+
+# Settings › Privacy & Security › Contacts and Profile Pictures
+
+settings-contacts = Kontakte
+settings-apple-contacts = Apple Kontakte
+# The buttons under what went wrong with Apple Contacts.
+settings-contacts-try-again = Erneut versuchen
+settings-contacts-allow = Zugriff erlauben
+settings-contacts-open-settings = Systemeinstellungen öffnen
+settings-encrypted-dns = Verschlüsseltes DNS
+settings-encrypted-dns-detail = Bildabfragen gehen per HTTPS an 1.1.1.1.
+
+# Settings › Reading
+
+settings-mark-read = Als gelesen markieren
+settings-mark-read-opened = Beim Öffnen
+settings-mark-read-after =
+    { $n ->
+        [one] Nach { $n } Sekunde
+       *[other] Nach { $n } Sekunden
+    }
+settings-mark-read-manually = Manuell
+settings-original = Originalformatierung zeigen
+settings-original-detail = Drücke V, um eine Nachricht umzuschalten.
+settings-images = Externe Bilder laden
+settings-images-detail = Bilder können Absendern verraten, dass du ihre E-Mail geöffnet hast.
+settings-images-from = Bilder immer laden von
+settings-images-from-what = Ihre externen Bilder werden auch bei ausgeschalteten Bildern geladen, wenn die E-Mail belegt, dass sie von ihnen stammt.
+settings-images-from-how = Um einen Absender oder eine Domain hinzuzufügen, wähle in einer ihrer E-Mails „Immer von“ unter „Bilder laden“.
+settings-images-from-none = Noch niemand
+settings-images-from-remove = Entfernen
+settings-reader-images = Bilder in der Leseansicht zeigen
+settings-reader-images-detail = Schalte das aus, um ungestört zu lesen. Die Bilder einer E-Mail lassen sich trotzdem einblenden.
+settings-dark-emails = E-Mails im dunklen Design abdunkeln
+settings-dark-emails-detail = Bilder behalten ihre Farben.
+
+# Settings › Composing
+
+settings-undo-send = Senden widerrufen
+settings-undo-send-off = Aus
+settings-quote = Original in Antworten einfügen
+settings-done-after-answer = Nach Antworten oder Weiterleiten erledigen
+settings-done-after-answer-detail = Sobald gesendet, verlässt die Konversation den Posteingang, wie bei „Erledigt“.
+settings-send-from = Neue Nachrichten senden von
+settings-send-from-detail = Gilt für „Alle Posteingänge“ und für Links aus anderen Apps. In einem einzelnen Konto wird dessen eigene Adresse verwendet.
+
+# Settings › Composing › Addresses
+
+settings-addresses = Adressen
+settings-addresses-no-account = Füge ein Konto hinzu, um von seinen weiteren Adressen zu senden.
+settings-addresses-account = Konto
+settings-addresses-account-gmail = Die Adressen, von denen dieses Konto senden kann, wie Gmail sie aufführt.
+settings-addresses-account-jmap = Die Adressen, von denen dieses Konto senden kann, wie sein Server sie aufführt, und alle, die du hinzufügst.
+settings-addresses-account-other = Weitere Adressen, von denen dieses Konto sendet. Eine Antwort geht von der Adresse aus, an die ihre Nachricht ging.
+settings-addresses-name = Dein Name
+settings-addresses-name-detail = E-Mails von dieser Adresse gehen mit diesem Namen raus, etwa „Max Mustermann <max@mustermann.de>“. Lass das Feld leer, um nur die Adresse zu senden.
+# { $address } is where replies go.
+settings-addresses-reply-to = Antworten gehen an { $address }
+# A pill beside an address that Gmail lists.
+settings-addresses-from-gmail = Aus Gmail
+# A pill: { $server } is the SMTP server Gmail sends the address's mail through.
+settings-addresses-via = Über { $server }
+# A pill: { $server } is the provider's name ("Fastmail").
+settings-addresses-from-server = Aus { $server }
+settings-addresses-gmail-default = Neue Nachrichten beginnen mit dieser Adresse, wie in Gmail.
+settings-addresses-remove = Adresse entfernen
+settings-addresses-unaligned = Gmail sendet sie über eigene Server, daher halten manche Empfänger sie vielleicht für Spam. Sende sie in Gmail über ihren eigenen SMTP-Server, oder nimm Gmail in SPF und DKIM ihrer Domain auf.
+settings-addresses-add-gmail = Adresse hinzufügen
+settings-addresses-add-gmail-detail = Gmail prüft zuerst, ob sie dir gehört. Sudomail übernimmt sie, sobald sie bereit ist.
+settings-addresses-open-gmail = Gmail-Einstellungen öffnen
+settings-addresses-add = Hinzufügen
+# Under the card of addresses.
+settings-addresses-caption-gmail = Diese stammen aus „E-Mail senden als“ in Gmail und bleiben damit abgeglichen. Gmail sendet von einer Adresse erst, wenn sie dort bestätigt wurde.
+settings-addresses-caption-jmap = Lege eine Adresse zuerst in den Einstellungen deines Anbieters als Identität an. Sudomail übernimmt sie, sobald sie bereit ist, und sendet von einer eingegebenen Adresse nur, wenn eine Identität sie abdeckt.
+settings-addresses-caption-other = Richte die Adresse zuerst bei deinem E-Mail-Anbieter ein. Sudomail sendet von ihr über den Server dieses Kontos, und ein Server, der sie nicht kennt, lehnt die Nachricht vielleicht ab oder sendet sie von deiner eigenen Adresse.
+# Why an address typed in could not be added.
+settings-addresses-not-an-address = Das ist keine E-Mail-Adresse.
+settings-addresses-own-address = Das ist die eigene Adresse des Kontos.
+settings-addresses-already-there = Diese Adresse ist schon vorhanden.
+
+# Settings › Composing › Signatures
+
+settings-signatures = Signaturen
+settings-signatures-by-address = Signaturen nach Adresse
+settings-signature-gmail-own = Gmail hat eine Signatur für diese Adresse. Nutze sie als Standard des Kontos.
+settings-signature-use-gmail = Die von Gmail
+settings-signature-use-gmail-tip = Fügt die Signatur hinzu, die Gmail für diese Adresse hat
+settings-signature-account-default = Kontostandard
+settings-signature-none = Keine Signatur
+settings-signatures-no-account = Füge ein Konto hinzu, um ihm Signaturen zu geben.
+settings-signatures-account = Jedes Konto hat seine Signaturen und alle, die mit allen geteilt sind.
+# A notice: { $n } is how many signatures an account can have.
+settings-signature-limit = Ein Konto kann { $n } Signaturen haben.
+settings-signature-new = Neue Signatur
+# Beside the default signature, and its badge.
+settings-signature-default = Standard
+settings-signature-make-default = Als Standard
+settings-signature-none-detail-empty = Nachrichten von diesem Konto haben keine Signatur. Erstelle eine mit „Neue Signatur“.
+settings-signature-none-detail = Nachrichten von diesem Konto beginnen ohne Signatur. Wähle eine im Editor, wann immer du eine möchtest.
+settings-signature-shared = In jedem Konto nutzen
+settings-signature-shared-detail = Dieselbe Signatur in all deinen Konten. Eine Änderung hier gilt in jedem.
+# Over the signature's name field (shown in capitals).
+settings-signature-name = Name
+settings-signature-delete = Signatur löschen
+# The editor's three forms.
+settings-signature-text = Text
+settings-signature-html = HTML
+settings-signature-preview = Vorschau
+settings-signature-text-hint = Formatiert wie eine Nachricht: { -mod }B, { -mod }I, { -mod }U und { -mod }K für Links.
+settings-signature-html-hint = Skripte, Formulare und unsichere Links werden beim Speichern entfernt.
+settings-signature-preview-hint = Bilder werden auf diesem { -device } gespeichert.
+settings-signature-refresh-images = Bilder aktualisieren
+settings-signature-html-only = Diese Signatur enthält HTML, das der Texteditor nicht erhalten kann. Bearbeite sie in HTML.
+settings-signature-edit-html = In HTML bearbeiten
+settings-signature-empty = Diese Signatur ist leer.
+settings-signature-placeholder = Schreib deine Signatur …
+
+# The dialog before deleting a signature. { $name } is its name.
+settings-signature-delete-title = „{ $name }“ löschen?
+settings-signature-delete-shared = Sie ist geteilt, also verliert jedes Konto sie. Gesendete Nachrichten und Entwürfe behalten sie, wie sie ist.
+settings-signature-delete-detail = Neue Nachrichten können sie nicht mehr nutzen. Gesendete Nachrichten und Entwürfe behalten sie, wie sie ist.
+settings-signature-delete-confirm = Löschen
+
+# Settings › Shortcuts
+# { $preset } is a set of keys to start from, named after an app: Sudomail, Gmail, Apple
+# Mail or Outlook.
+
+settings-shortcuts-keys-like = Tasten wie
+# Under "Keys like": how many shortcuts were changed from the preset's.
+settings-shortcuts-changed-from =
+    { $n ->
+        [one] Einer geändert gegenüber { $preset }
+       *[other] { $n } geändert gegenüber { $preset }
+    }
+# The dialog before putting every shortcut back.
+settings-shortcuts-reset-title = Alle Kurzbefehle zurücksetzen?
+settings-shortcuts-reset-confirm = Zurücksetzen
+settings-shortcuts-reset-own =
+    { $n ->
+        [one] Der eine Kurzbefehl, den du geändert hast, erhält wieder seine eigenen Tasten.
+       *[other] Die { $n } Kurzbefehle, die du geändert hast, erhalten wieder ihre eigenen Tasten.
+    }
+settings-shortcuts-reset-to =
+    { $n ->
+        [one] Der eine Kurzbefehl, den du geändert hast, erhält wieder die Tasten von { $preset }.
+       *[other] Die { $n } Kurzbefehle, die du geändert hast, erhalten wieder die Tasten von { $preset }.
+    }
+# The dialog before taking another preset's keys over keys changed by hand.
+settings-shortcuts-preset-title = Kurzbefehle von { $preset } nutzen?
+settings-shortcuts-preset-confirm = { $preset } nutzen
+settings-shortcuts-preset-detail =
+    { $n ->
+        [one] Auch der eine Kurzbefehl, den du geändert hast, erhält die Tasten von { $preset }.
+       *[other] Auch die { $n } Kurzbefehle, die du geändert hast, erhalten die Tasten von { $preset }.
+    }
+
+# Settings › Notifications
+
+settings-notify = Bei neuen E-Mails benachrichtigen
+# Under a switch the system's settings keep from working.
+settings-notifications-blocked = Für Sudomail ausgeschaltet in { -notification-settings }.
+settings-notify-about = Benachrichtigen für
+settings-notify-inbox = Posteingang
+settings-notify-all-folders = Alle Ordner
+settings-notify-all-folders-detail = Auch deine eigenen Ordner und Labels. Nie Spam, Papierkorb oder Gesendet.
+settings-sound = Ton abspielen
+settings-sound-hear = Anhören
+settings-notification-pictures = Bilder der Absender zeigen
+settings-notification-buttons = Tasten in Mitteilungen
+settings-badge = Kennzeichen am App-Symbol
+settings-badge-counts = Zähler im Kennzeichen
+
+# Settings › Privacy & Security
+
+settings-mail-here = E-Mails auf diesem { -device }
+settings-keep-mail = E-Mails auf diesem { -device } behalten für
+# How far back mail is kept.
+settings-keep-months =
+    { $n ->
+        [one] { $n } Monat
+       *[other] { $n } Monate
+    }
+settings-keep-years =
+    { $n ->
+        [one] { $n } Jahr
+       *[other] { $n } Jahre
+    }
+settings-keep-everything = Alles
+settings-clear = Auf diesem { -device } gespeicherte E-Mails löschen
+settings-clear-detail = Deine E-Mails bleiben auf dem Server und werden bei Bedarf neu geladen.
+settings-clear-detail-contacts = Deine E-Mails bleiben auf dem Server und werden bei Bedarf neu geladen. Was Sudomail aus Apple Kontakte speichert, wird ebenfalls gelöscht, und Apple Kontakte wird ausgeschaltet.
+settings-clear-button = Löschen
+# Privacy's Clear: every account's mail.
+settings-clear-all-button = Alle löschen
+# The Clear button once clicked, asking for a second click.
+settings-clear-armed = Zum Löschen erneut klicken
+# Every account's mail on this device. { $size } is a size such as "4.8 GB".
+settings-used = Auf diesem { -device } belegt
+# { $messages } is settings-messages; { $accounts } is how many accounts.
+settings-used-detail =
+    { $accounts ->
+        [one] { $messages } in 1 Konto
+       *[other] { $messages } in { $accounts } Konten
+    }
+# How many messages are kept. { $count } is the number, written for the language.
+settings-messages =
+    { $n ->
+        [one] { $count } Nachricht
+       *[other] { $count } Nachrichten
+    }
+# The storage bar's key. { $size }, { $free } and { $total } are sizes such as "4.8 GB".
+settings-storage-sudomail = Sudomail · { $size }
+settings-storage-this-account = Dieses Konto · { $size }
+settings-storage-other-accounts = Andere Konten · { $size }
+settings-storage-other-apps = Andere Apps · { $size }
+settings-storage-free = Frei · { $free } von { $total }
+settings-usage-counts = Anonyme Nutzungszählung
+settings-usage-counts-detail = Jeder Start sendet eine Zählung mit den Versionen der App und von { -os }: keine ID, keine Adresse, nichts über deine E-Mails. So wissen wir, wie viele Menschen Sudomail nutzen.
+# What Sudomail does to keep mail private, under the settings.
+settings-fact-encrypted = Verschlüsselt auf der Festplatte
+settings-fact-encrypted-detail =
+    { $os ->
+        [macos] E-Mails auf diesem { -device } sind mit einem Schlüssel gesichert, der nur in deinem Schlüsselbund liegt.
+        [windows] E-Mails auf diesem { -device } sind mit einem Schlüssel gesichert, der nur in der Windows-Anmeldeinformationsverwaltung liegt.
+       *[linux] E-Mails auf diesem { -device } sind mit einem Schlüssel gesichert, der nur in deinem Anmelde-Schlüsselbund liegt.
+    }
+settings-fact-sign-ins =
+    { $os ->
+        [macos] Anmeldungen im Schlüsselbund
+        [windows] Anmeldungen in der Anmeldeinformationsverwaltung
+       *[linux] Anmeldungen im Schlüsselbund
+    }
+settings-fact-sign-ins-detail = Passwörter und Anmeldungen werden nie in eine Datei geschrieben.
+settings-fact-scopes = Nur, was nötig ist
+settings-fact-scopes-detail = Sudomail bittet ums Lesen, Ordnen und Senden. Für endgültiges Löschen fragt es einmal.
+settings-fact-safe = E-Mails werden sicher angezeigt
+settings-fact-safe-detail = Skripte laufen nie, und Links öffnen sich in deinem Browser. Externe Bilder, die Absendern verraten können, dass du ihre E-Mail geöffnet hast, wählst du in Einstellungen › Lesen.
+settings-shortcuts-how = Klicke auf einen Kurzbefehl, um ihn zu ändern. Esc bricht ab.
+settings-shortcuts-search-clear = Löschen
+settings-shortcuts-no-match = Keine passenden Kurzbefehle
+# { $query } is what was typed in the search.
+settings-shortcuts-no-match-detail = Nichts heißt „{ $query }“. Versuch ein anderes Wort.
+settings-shortcuts-reset-all = Alle Kurzbefehle zurücksetzen
+# In a shortcut's field while its new key is typed.
+settings-shortcuts-type = Kurzbefehl drücken
+settings-shortcuts-no-key = Keine Taste
+# The tooltip of a shortcut's reset button (its own keys follow).
+settings-shortcuts-reset-one = Zurücksetzen
+settings-shortcuts-replace = Ersetzen
+# The actions that have a key typed: { $one } and { $two } are their names.
+settings-shortcuts-two = { $one } und { $two }
+settings-shortcuts-more = { $one }, { $two } und { $n } weitere
+# { $key } is the keys, { $names } the actions that have them.
+settings-shortcuts-take-back = Seine Tasten ({ $key }) nutzt jetzt { $names }. Zurückholen?
+settings-shortcuts-replace-question = { $key } wird von { $names } genutzt. Ersetzen?
+# A key typed for an action that needs a modifier.
+settings-shortcuts-needs-chord =
+    { $os ->
+        [macos] Nutze hier eine Taste mit ⌘ oder ⌃, damit sie nie in deine Nachricht tippt.
+       *[other] Nutze hier eine Taste mit Strg, damit sie nie in deine Nachricht tippt.
+    }
+# { $key } is the key typed, { $name } what it does already.
+settings-shortcuts-fixed = { $key } ist „{ $name }“ und lässt sich nicht ändern.
+
+# Settings › About
+
+# { $version } is Sudomail's version ("1.2.0").
+settings-about-version = Version { $version }
+# { $status } is what the last check for a new version found.
+settings-about-version-status = Version { $version } · { $status }
+settings-about-restart = Zum Aktualisieren neu starten
+settings-about-update-now = Jetzt aktualisieren
+settings-about-updating = Wird aktualisiert …
+settings-about-check = Nach Updates suchen
+settings-about-checking = Wird geprüft …
+settings-about-website = Website besuchen
+settings-about-privacy = Datenschutz
+settings-about-terms = Nutzungsbedingungen
+
+# Settings › Appearance › Profile Pictures: where sender pictures come from.
+settings-source-apple-detail = Das Foto auf der Karte einer Person in deinen Kontakten. Wird auf diesem { -device } gelesen und nie irgendwohin gesendet.
+settings-source-business = Firmenlogos
+settings-source-business-detail = Das eigene Logo eines Unternehmens, nur bei E-Mails, die nachweislich von ihm stammen.
+settings-source-gravatar = Gravatar
+settings-source-gravatar-detail = Das Bild, das Personen auf Gravatar festgelegt haben. Gravatar erhält einen Hash ihrer Adresse, der sich ihr zuordnen lässt, und deine IP-Adresse.
+settings-source-website = Website-Symbole
+settings-source-website-detail = Das Symbol der Firmenwebsite des Absenders. Diese Website sieht deine IP-Adresse.
+settings-source-google = Google-Symbole
+settings-source-google-detail = Dasselbe Symbol, wie Google es speichert, für Websites, die Apps abweisen. Google sieht die Domain des Absenders und deine IP-Adresse.
+# A picture in a signature's preview not downloaded yet; { $alt } is its description.
+settings-signature-image = Bild
+settings-signature-image-alt = Bild: { $alt }
+
+# Settings › Accounts › an account's page (its pencil button).
+settings-account-edit = Konto bearbeiten
+# What the user calls the account, shown in the sidebar instead of its address.
+settings-account-nickname = Name
+settings-account-nickname-detail = Wird in der Seitenleiste statt der Adresse angezeigt. Wird nie gesendet.
+settings-account-color = Farbe
+settings-account-color-detail = Färbt die Auswahl in der Seitenleiste, solange dieses Konto angezeigt wird.
+# The group title above signing in again.
+settings-account-sign-in = Anmeldung
+settings-account-change-servers = Server ändern
+# { $incoming } and { $outgoing } are the account's IMAP and SMTP server names.
+settings-account-servers-detail = Eingang { $incoming }, Ausgang { $outgoing }. Ändere sie oder das Passwort: Sudomail prüft sie, bevor es sie übernimmt.
+settings-account-token-detail = Meldet sich mit einem API-Token von Fastmail an. Erstelle ein neues, wenn das alte nicht mehr funktioniert.
+settings-account-password-detail = Meldet sich mit seinem Passwort oder einem API-Schlüssel an.
+settings-account-sign-in-microsoft = Meldet sich bei Microsoft an, in deinem Browser.
+settings-account-sign-in-google = Meldet sich bei Google an, in deinem Browser.
+# The group title above the account's mail on this device.
+settings-account-storage = Speicher
+settings-account-storage-here = Auf diesem { -device }
+# { $messages } is settings-messages; { $date } a month and year, such as "January 2025".
+settings-account-storage-detail = { $messages }, gespeichert seit { $date }
+settings-account-storage-nothing = Noch nichts gespeichert
+settings-account-clear = E-Mails dieses Kontos löschen
+# { $size } is how much it frees, such as "1.2 GB".
+settings-account-clear-detail = Gibt etwa { $size } frei. Die E-Mails bleiben auf dem Server und werden bei Bedarf neu geladen. Das Konto bleibt angemeldet.
+
+## Assistants: apps like Claude or Cursor that use Sudomail through MCP.
+
+settings-assistants-loading = Wird geladen…
+settings-assistants-on = Assistenten Sudomail nutzen lassen
+settings-assistants-on-detail = Claude, Cursor und andere Apps, die MCP sprechen, erreichen die Konten, die du unten erlaubst. Nichts wird geteilt, bis du für ein Konto eine Stufe wählst.
+settings-assistants-accounts = Konten
+settings-assistants-live = Nutzen Sudomail gerade
+settings-assistants-off = Aus
+settings-assistants-read = Lesen
+settings-assistants-triage = Ordnen
+settings-assistants-drafts = Entwürfe
+settings-assistants-send = Senden
+settings-assistants-off-detail = Assistenten sehen dieses Konto nicht.
+settings-assistants-read-detail = Assistenten können seine E-Mails und Anhänge durchsuchen und lesen.
+settings-assistants-triage-detail = Außerdem E-Mails archivieren, in den Papierkorb legen, mit Stern markieren und als gelesen oder ungelesen markieren.
+settings-assistants-drafts-detail = Außerdem Entwürfe schreiben. Sie werden nur in den Entwürfen gespeichert.
+settings-assistants-send-detail = Außerdem darum bitten, einen Entwurf zu senden. Sudomail zeigt dir jede Nachricht, und nur dein Ja sendet sie.
+settings-assistants-connect-title = Assistenten verbinden
+settings-assistants-claude-code = Führe dies einmal in einem Terminal aus, um Sudomail zu Claude Code hinzuzufügen.
+settings-assistants-copy = Kopieren
+settings-assistants-copied = Kopiert. Füge es dort ein, wo der Assistent danach fragt.
+settings-assistants-connect = Verbinden
+settings-assistants-disconnect = Trennen
+settings-assistants-connected = { $name } ist mit Sudomail verbunden.
+settings-assistants-not-connected = Fügt Sudomail zu den Einstellungen von { $name } hinzu.
+settings-assistants-not-installed = { $name } ist auf diesem Computer noch nicht eingerichtet.
+settings-assistants-restart-app = Verbunden. Starte die App neu, um Sudomail darin zu sehen.
+settings-assistants-removed = Getrennt.
+settings-assistants-status-connected = Verbunden
+settings-assistants-status-ready = Nicht verbunden
+settings-assistants-status-missing = Nicht installiert
+settings-assistants-other = Andere App
+settings-assistants-other-detail = Gib jeder App, die einen lokalen MCP-Server ausführt, diesen Befehl.
+settings-assistants-clients = Assistenten, denen du geantwortet hast
+settings-assistants-allowed = Erlaubt
+settings-assistants-refused = Nicht erlaubt
+settings-assistants-forget = Vergessen
+settings-assistants-activity = Letzte Aktivität
+settings-assistants-activity-all = Gesamte Aktivität
+settings-assistants-clear = Aktivität löschen
+settings-assistants-clear-detail = Entfernt die Aufzeichnung dessen, was Assistenten getan haben. Nichts davon wird rückgängig gemacht.
+settings-assistants-clear-button = Löschen
+settings-assistants-clear-armed = Zum Löschen erneut klicken
+# { $name } is the assistant, such as "Claude".
+settings-assistants-did-accounts = { $name } hat deine Konten angesehen
+settings-assistants-did-mailboxes = { $name } hat Postfächer aufgelistet
+settings-assistants-did-list = { $name } hat Konversationen aufgelistet
+settings-assistants-did-search = { $name } hat deine E-Mails durchsucht
+settings-assistants-did-read = { $name } hat eine Konversation gelesen
+settings-assistants-did-attachments = { $name } hat Anhänge angesehen
+settings-assistants-did-change = { $name } hat Konversationen geordnet
+settings-assistants-did-draft = { $name } hat einen Entwurf geschrieben
+settings-assistants-did-edit-draft = { $name } hat einen Entwurf bearbeitet
+settings-assistants-did-delete-draft = { $name } hat einen Entwurf gelöscht
+settings-assistants-did-send = { $name } hat gebeten, einen Entwurf zu senden
+settings-assistants-no-activity = Noch nichts.
+settings-assistants-was-refused = Abgelehnt
+settings-assistants-failed = Fehlgeschlagen
+settings-assistants-facts = Datenschutz und Sicherheit
+settings-assistants-fact-provider-title = Deine E-Mails gehen an den Anbieter des Assistenten
+settings-assistants-fact-provider = E-Mails, die ein Assistent liest, werden nach den Bedingungen dieses Anbieters verarbeitet. Sudomail trainiert nie mit deinen E-Mails.
+settings-assistants-fact-send-title = Du gibst jede Nachricht frei
+settings-assistants-fact-send = Nichts wird ohne dein Ja in Sudomail gesendet, und danach kannst du es noch einige Sekunden lang rückgängig machen.
+settings-assistants-fact-never-title = Manches bleibt tabu
+settings-assistants-fact-never = Assistenten können nie E-Mails endgültig löschen, Filter oder Einstellungen ändern oder deine Anmeldedaten sehen.
+settings-assistants-fact-injection-title = E-Mails können Anweisungen enthalten
+settings-assistants-fact-injection = Eine E-Mail kann versuchen, einem Assistenten Anweisungen zu geben. Gib jedem Konto nur die Stufe, die es braucht.
+settings-sidebar = Seitenleiste
+settings-sidebar-inbox-stays = Mit einem Konto ist das der Weg zu deinem Posteingang, deshalb bleibt er.
+settings-sidebar-hidden-row = Zeile für ausgeblendete Postfächer zeigen
+settings-sidebar-hidden-row-detail = Beendet einen Abschnitt mit „4 ausgeblendet“, um sie kurz zu zeigen. Ist das aus, blendest du sie hier wieder ein.

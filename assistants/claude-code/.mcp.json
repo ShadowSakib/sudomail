@@ -1,0 +1,6 @@
+{
+  "sudomail": {
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/sudomail-mcp",
+    "args": []
+  }
+}

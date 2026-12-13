@@ -1,0 +1,10 @@
+{
+  "name": "sudomail",
+  "version": "1.0.0",
+  "description": "Search, read and draft email in Sudomail from Claude Code. Sudomail must be installed; it asks before anything is sent.",
+  "author": { "name": "Sudomail", "url": "https://sudomail.app" },
+  "homepage": "https://sudomail.app",
+  "repository": "https://github.com/sudomail-mail/desktop",
+  "license": "MIT",
+  "keywords": ["email", "mail", "gmail", "outlook", "imap"]
+}

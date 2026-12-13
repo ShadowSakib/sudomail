@@ -1,0 +1,19 @@
+#!/bin/sh
+# Starts the MCP helper of the Sudomail installed on this computer (the plugin holds no
+# server of its own: the app serves the tools). Its messages go to stderr; stdout is MCP's.
+set -eu
+for helper in \
+  "/Applications/Sudomail.app/Contents/MacOS/sudomail-mcp" \
+  "$HOME/Applications/Sudomail.app/Contents/MacOS/sudomail-mcp"; do
+  [ -x "$helper" ] && exec "$helper" "$@"
+done
+if [ "$(uname)" = Darwin ] && command -v mdfind >/dev/null; then
+  app="$(mdfind "kMDItemCFBundleIdentifier == 'com.sudomail.app'" | head -1)"
+  [ -n "$app" ] && [ -x "$app/Contents/MacOS/sudomail-mcp" ] && exec "$app/Contents/MacOS/sudomail-mcp" "$@"
+fi
+command -v sudomail-mcp >/dev/null && exec sudomail-mcp "$@"
+[ -x "$HOME/.local/bin/sudomail-mcp" ] && exec "$HOME/.local/bin/sudomail-mcp" "$@"
+command -v flatpak >/dev/null && flatpak info com.sudomail.app >/dev/null 2>&1 &&
+  exec flatpak run --command=sudomail-mcp com.sudomail.app "$@"
+echo "sudomail-mcp: Sudomail isn't installed (https://sudomail.app/download)" >&2
+exit 1

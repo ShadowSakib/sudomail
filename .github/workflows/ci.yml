@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Format, lint and test
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      # The mail engine is vendored in core/ and built from its path.
+      - uses: actions/checkout@v5
+        with:
+          path: desktop
+      - name: Check the mail engine is vendored
+        run: test -f core/crates/sudomail-core/Cargo.toml && test -f core/vendor/imap-proto/Cargo.toml
+      # Cargo builds GPUI's patched crates from third_party/gpui: GPUI 0.3.0 from crates.io
+      # plus patches/gpui.patch.
+      - name: Make the patched GPUI
+        run: scripts/gpui-patch.sh sync
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets
+      - name: Test
+        run: cargo test

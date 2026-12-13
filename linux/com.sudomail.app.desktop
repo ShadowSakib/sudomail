@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Sudomail
+GenericName=Email Client
+Comment=A calm, fast email client
+Exec=sudomail %u
+Icon=com.sudomail.app
+Terminal=false
+Categories=Network;Email;
+MimeType=x-scheme-handler/mailto;
+Keywords=mail;email;gmail;outlook;imap;inbox;
+StartupNotify=true
+StartupWMClass=com.sudomail.app

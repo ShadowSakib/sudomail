@@ -1,0 +1,9 @@
+[workspace]
+members = ["crates/sudomail-core"]
+exclude = ["vendor/imap-proto"]
+resolver = "3"
+
+# imap-proto 0.16.7 with the NIL transfer encoding iCloud sends accepted and the PREVIEW
+# fetch attribute (RFC 8970) read (see vendor/imap-proto/SUDOMAIL.md).
+[patch.crates-io]
+imap-proto = { path = "vendor/imap-proto" }

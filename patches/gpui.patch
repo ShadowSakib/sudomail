@@ -1,0 +1,1006 @@
+Sudomail's patch to GPUI.
+
+Base: GPUI 0.3.0 from crates.io: gpui, gpui_platform_apple, gpui_platform_linux,
+gpui_platform_macos, gpui_platform_windows and gpui_renderer_d3d11 (checksums in scripts/gpui-patch.sh).
+scripts/gpui-patch.sh sync unpacks each into third_party/gpui/<crate> (gitignored) and applies
+this patch; Cargo uses those folders through [patch.crates-io] in Cargo.toml.
+
+What GPUI 0.3.0 does not do yet, and Sudomail needs:
+
+gpui (keystroke.rs): on Windows and Linux, "cmd" in a key binding is Ctrl, so the Mac's ⌘
+shortcuts are Ctrl ones there; the Windows (Super) key keeps "super" and "win".
+
+gpui (app.rs, keymap/binding.rs), for the API Sudomail was written against:
+- App::open_window_sync is public: it opens the window at once and returns its handle, as
+  open_window did before it returned a task.
+- KeyBinding::load_for_os: a key binding from text for a given OS, with no App (load needs
+  one now): shortcuts are made before the app runs, and in tests.
+
+gpui_platform_windows:
+- hold_main_thread_tasks: runs a closure with the app's main-thread tasks held until it
+  returns. Building WebView2 pumps messages while it waits, which would otherwise run tasks
+  inside whatever has the app borrowed (a render) and panic. Sudomail's editor calls it.
+- A click on the window's own drawing takes the keyboard back from a child window (a web
+  view).
+- Pop-ups: one that is not to take the keyboard is never activated (WS_EX_NOACTIVATE, and
+  MA_NOACTIVATE to a click), so address suggestions and notices leave focus where it was. A
+  pop-up keeps DirectComposition (Sudomail turns it off for windows, so WebView2 draws), so
+  its clear corners stay see-through, and Windows 11 neither rounds it nor puts its frame's
+  shadow around it.
+
+gpui (app_menu.rs) and gpui_platform_macos: Menu::windows_menu marks the menu AppKit makes
+its Window menu (setWindowsMenu), which GPUI found by the English name "Window": Sudomail's
+menus are translated.
+
+gpui_platform_linux (X11): a pop-up opened to take the keyboard gets it once it is on screen
+(the window manager leaves pop-ups alone); focus that goes to a child window (an embedded web
+view) leaves the window active, and a click on the window takes the keyboard back.
+Under XWayland with no Xft.dpi, the scale is 1, as GTK's and Qt's, instead of one worked out
+from the first monitor's physical size: XWayland gives that size, not the scale the Wayland
+desktop was set to, so a 2880×1800 laptop panel drew the app 2.5 times too large on an
+external screen at 1 (Hyprland with force_zero_scaling). Xft.dpi and GPUI_X11_SCALE_FACTOR
+still set it.
+A window's place on the screen is the X server's (TranslateCoordinates to the root window)
+when a real ConfigureNotify comes, and taken on a resize too: under a window manager that
+frames its windows, a real one gives the place inside the frame (0,32), and only the window
+manager's own (synthetic) ones the place on the screen, so after maximizing on a monitor to
+the right, menus opened on the leftmost one and window.json kept that place.
+A window whose GPU was lost and could not be recovered tries again after 1 s, then twice as
+long each time up to 30 s, instead of on every frame: each try blocks the main thread
+(`recover` waits 350 ms for the driver), so a window that kept failing took no input and
+never drew again.
+
+gpui_platform_apple and gpui_platform_macos (memory): the renderer keeps three drawables
+while frames come one after another and two once the window is at rest, when it also trims
+its pool of instance buffers (at most two pooled, back to the default size).
+
+Send these upstream (github.com/zed-industries/gpui); remove each part once a release has
+it, and this patch, scripts/gpui-patch.sh and [patch.crates-io] once none is left.
+
+To change the patch: run sync, edit third_party/gpui, then scripts/gpui-patch.sh write.
+
+diff --git a/third_party/gpui/gpui/examples/image/image.rs b/third_party/gpui/gpui/examples/image/image.rs
+index a2a9030d35c4bc60793131bac8e7b9924162e0f6..8fc1221e037bb49b12639426aa27f26b88f9a7d4 100644
+--- a/third_party/gpui/gpui/examples/image/image.rs
++++ b/third_party/gpui/gpui/examples/image/image.rs
+@@ -175,6 +175,7 @@ fn run_example() {
+             name: "Image".into(),
+             items: vec![MenuItem::action("Quit", Quit)],
+             disabled: false,
++            windows_menu: false,
+         }]);
+ 
+         let window_options = WindowOptions {
+diff --git a/third_party/gpui/gpui/examples/text.rs b/third_party/gpui/gpui/examples/text.rs
+index 1e15ef0aecd7d3c9ee0ca5bb379b877d4528dbe4..b8595c0c8fc1cbe9bdc7dadf5a81ef928ffee77e 100644
+--- a/third_party/gpui/gpui/examples/text.rs
++++ b/third_party/gpui/gpui/examples/text.rs
+@@ -374,6 +374,7 @@ fn run_example() {
+         cx.set_menus(vec![Menu {
+             name: "GPUI Typography".into(),
+             disabled: false,
++            windows_menu: false,
+             items: vec![],
+         }]);
+ 
+diff --git a/third_party/gpui/gpui/src/app.rs b/third_party/gpui/gpui/src/app.rs
+index f1a55cb5ca1072fa240d45749ed747b538642663..c668e815bfd925d1ac3666dcdf2bf94423bf0eac 100644
+--- a/third_party/gpui/gpui/src/app.rs
++++ b/third_party/gpui/gpui/src/app.rs
+@@ -1783,7 +1783,9 @@ impl App {
+         })
+     }
+ 
+-    pub(crate) fn open_window_sync<V: 'static + Render>(
++    /// Sudomail: opens the window now, as `open_window` did before it became a task, so the
++    /// caller has its handle at once (to focus it, or keep it to close later).
++    pub fn open_window_sync<V: 'static + Render>(
+         &mut self,
+         options: crate::WindowOptions,
+         build_root_view: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+diff --git a/third_party/gpui/gpui/src/keymap/binding.rs b/third_party/gpui/gpui/src/keymap/binding.rs
+index 1ca888b67bc592a742e6ab684e319872c91de420..e2b3a4132e28a86c10b0421664ff63574311da2f 100644
+--- a/third_party/gpui/gpui/src/keymap/binding.rs
++++ b/third_party/gpui/gpui/src/keymap/binding.rs
+@@ -67,6 +67,27 @@ impl KeyBinding {
+         )
+     }
+ 
++    /// Sudomail: `load` for the given OS, with no `App`: for key bindings made from text
++    /// before there is one (and in tests), as GPUI 0.2 did. The keys are read as typed
++    /// (no keyboard layout's equivalents).
++    pub fn load_for_os(
++        keystrokes: &str,
++        action: Box<dyn Action>,
++        context_predicate: Option<Rc<KeyBindingContextPredicate>>,
++        action_input: Option<SharedString>,
++        os: crate::OperatingSystem,
++    ) -> std::result::Result<Self, InvalidKeystrokeError> {
++        Self::load_internal(
++            keystrokes,
++            action,
++            context_predicate,
++            false,
++            action_input,
++            &DummyKeyboardMapper,
++            |source| Keystroke::parse_with_os(source, os),
++        )
++    }
++
+     fn load_internal<'a>(
+         keystrokes: &'a str,
+         action: Box<dyn Action>,
+diff --git a/third_party/gpui/gpui/src/platform.rs b/third_party/gpui/gpui/src/platform.rs
+index 5607135c957c8cdea4416833bf61834366b82fdf..e62ef19e266520e72d77decad052dcf2c9534e37 100644
+--- a/third_party/gpui/gpui/src/platform.rs
++++ b/third_party/gpui/gpui/src/platform.rs
+@@ -314,6 +314,30 @@ pub enum WindowingRequest {
+     Windowed(GraphicalEnvironment),
+ }
+ 
++/// Gives `command` the environment the app was started with, where a launcher changed it to
++/// find libraries the app carries (Sudomail's AppImage, its `AppRun`): each variable named in
++/// `SUDOMAIL_APPIMAGE_ENV` gets back its value from `SUDOMAIL_HOST_<name>`, or is removed if it
++/// had none, and the program starts in the folder the app was started in. A browser or an
++/// attachment's app must not load the app's own GTK modules. Does nothing elsewhere.
++#[cfg(any(target_os = "linux", target_os = "freebsd"))]
++pub fn restore_host_environment(command: &mut std::process::Command) {
++    let Some(names) = std::env::var_os("SUDOMAIL_APPIMAGE_ENV") else {
++        return;
++    };
++    for name in names.to_string_lossy().split_whitespace() {
++        match std::env::var_os(format!("SUDOMAIL_HOST_{name}")) {
++            Some(value) => command.env(name, value),
++            None => command.env_remove(name),
++        };
++        command.env_remove(format!("SUDOMAIL_HOST_{name}"));
++    }
++    command.env_remove("SUDOMAIL_APPIMAGE_ENV");
++    if let Some(folder) = std::env::var_os("SUDOMAIL_HOST_PWD") {
++        command.current_dir(folder);
++    }
++    command.env_remove("SUDOMAIL_HOST_PWD");
++}
++
+ #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+ impl GraphicalEnvironment {
+     /// Reads the display variables from this process's environment.
+@@ -344,6 +368,7 @@ impl GraphicalEnvironment {
+                 None => command.env_remove(name),
+             };
+         }
++        restore_host_environment(command);
+     }
+ 
+     /// Returns the session's desktop environment, if `XDG_CURRENT_DESKTOP` names one.
+diff --git a/third_party/gpui/gpui/src/platform/app_menu.rs b/third_party/gpui/gpui/src/platform/app_menu.rs
+index 27c20c00badc50a965560073885f09a4e271ce5e..724e000ae2363fded69923c5528989a70bf21bf1 100644
+--- a/third_party/gpui/gpui/src/platform/app_menu.rs
++++ b/third_party/gpui/gpui/src/platform/app_menu.rs
+@@ -10,6 +10,10 @@ pub struct Menu {
+ 
+     /// Whether this menu is disabled
+     pub disabled: bool,
++
++    /// Sudomail: the system's Window menu (macOS adds its window list to it), whatever its
++    /// name says in the language shown.
++    pub windows_menu: bool,
+ }
+ 
+ impl Menu {
+@@ -19,6 +23,7 @@ impl Menu {
+             name: name.into(),
+             items: vec![],
+             disabled: false,
++            windows_menu: false,
+         }
+     }
+ 
+@@ -412,6 +417,7 @@ mod tests {
+             name: "Submenu".into(),
+             items: vec![],
+             disabled: true,
++            windows_menu: false,
+         });
+         assert_eq!(
+             match &submenu {
+diff --git a/third_party/gpui/gpui/src/platform/keystroke.rs b/third_party/gpui/gpui/src/platform/keystroke.rs
+index b995508cc3f554e82bf3990708e248671b5c90aa..2e4c8438b5c8a712cb028a761fcb8dcb662969d4 100644
+--- a/third_party/gpui/gpui/src/platform/keystroke.rs
++++ b/third_party/gpui/gpui/src/platform/keystroke.rs
+@@ -167,6 +167,14 @@ impl Keystroke {
+                 continue;
+             }
+ 
++            // Sudomail: on Windows and Linux, "cmd" is Ctrl, as the Mac's ⌘ shortcuts are Ctrl
++            // ones there; the Windows (Super) key keeps "super" and "win".
++            if cfg!(any(target_os = "windows", target_os = "linux"))
++                && component.eq_ignore_ascii_case("cmd")
++            {
++                modifiers.control = true;
++                continue;
++            }
+             let is_platform = component.eq_ignore_ascii_case("cmd")
+                 || component.eq_ignore_ascii_case("super")
+                 || component.eq_ignore_ascii_case("win");
+diff --git a/third_party/gpui/gpui/src/window.rs b/third_party/gpui/gpui/src/window.rs
+index 1e993e6493892a51fa90956743cc259efdbeb32e..99b7b39fe24ce89302a0dbc0cb4ed2cadaa5a0ce 100644
+--- a/third_party/gpui/gpui/src/window.rs
++++ b/third_party/gpui/gpui/src/window.rs
+@@ -3454,17 +3454,24 @@ impl Window {
+     /// by the platform's resize callback, but exposed publicly for test infrastructure.
+     pub fn bounds_changed(&mut self, cx: &mut App) {
+         let scale_factor = self.platform_window.scale_factor();
+-        if self.scale_factor != scale_factor {
++        let rescaled = self.scale_factor != scale_factor;
++        if rescaled {
+             self.scale_factor = scale_factor;
+             if let Some(layout_engine) = self.layout_engine.as_mut() {
+                 layout_engine.clear_layout_cache();
+             }
+         }
+-        self.viewport_size = self.platform_window.content_size();
++        let viewport_size = self.platform_window.content_size();
++        let resized = self.viewport_size != viewport_size;
++        self.viewport_size = viewport_size;
+         cx.sync_window_update_display(self);
+         self.mouse_position = self.platform_window.mouse_position();
+ 
+-        self.refresh();
++        // Sudomail: a window that only moved draws nothing new. Redrawing it all on every
++        // step of a drag (a long list too) took the frames the drag needed.
++        if rescaled || resized {
++            self.refresh();
++        }
+ 
+         self.bounds_observers
+             .clone()
+diff --git a/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs b/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs
+index 72f4643735e328de3c14b7de7143b794fe757399..bdfc548d0ffb5501a35a4d7bd225f1387ef6c473 100644
+--- a/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs
++++ b/third_party/gpui/gpui_platform_apple/src/metal_renderer.rs
+@@ -62,10 +62,14 @@ pub struct InstanceBufferPool {
+     buffers: Vec<InstanceBuffer>,
+ }
+ 
++/// Sudomail: the pool's default buffer size, and the most buffers it keeps.
++const DEFAULT_INSTANCE_BUFFER_SIZE: usize = 2 * 1024 * 1024;
++const MAX_POOLED_INSTANCE_BUFFERS: usize = 2;
++
+ impl Default for InstanceBufferPool {
+     fn default() -> Self {
+         Self {
+-            buffer_size: 2 * 1024 * 1024,
++            buffer_size: DEFAULT_INSTANCE_BUFFER_SIZE,
+             buffers: Vec::new(),
+         }
+     }
+@@ -111,12 +115,30 @@ impl InstanceBufferPool {
+     }
+ 
+     fn release(&mut self, buffer: InstanceBuffer) {
+-        if buffer.size == self.buffer_size {
++        if buffer.size == self.buffer_size && self.buffers.len() < MAX_POOLED_INSTANCE_BUFFERS {
+             self.buffers.push(buffer)
+         }
+     }
++
++    /// Sudomail: when windows settle, drop surplus buffers and shrink oversized pools back to default.
++    pub(crate) fn trim_idle(&mut self) {
++        if self.buffer_size > DEFAULT_INSTANCE_BUFFER_SIZE {
++            self.reset(DEFAULT_INSTANCE_BUFFER_SIZE);
++        } else if self.buffers.len() > 1 {
++            self.buffers.truncate(1);
++        }
++    }
+ }
+ 
++/// Sudomail: the drawables a window keeps while frames are drawn one after another, and once
++/// it is at rest: after `REST_FRAMES` refreshes with nothing drawn, or when its display link
++/// pauses for want of frames.
++const BUSY_DRAWABLES: usize = 3;
++const RESTING_DRAWABLES: usize = 2;
++const REST_FRAMES: u32 = 30;
++/// Sudomail: a frame drawn this soon after the last one is part of a run of them.
++const RUN_OF_FRAMES: std::time::Duration = std::time::Duration::from_millis(100);
++
+ pub struct MetalRenderer {
+     device: Retained<ProtocolObject<dyn MTLDevice>>,
+     layer: Option<Retained<CAMetalLayer>>,
+@@ -147,6 +169,13 @@ pub struct MetalRenderer {
+     /// rendering headlessly without reading pixels back.
+     #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
+     headless_render_target: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
++    /// Sudomail: the drawables the layer keeps now (`BUSY_DRAWABLES` or `RESTING_DRAWABLES`).
++    drawables: usize,
++    /// Sudomail: whether a frame was drawn since the window last completed one, the frames
++    /// completed in a row without drawing, and when one was last drawn.
++    drew: bool,
++    frames_at_rest: u32,
++    last_drawn: Option<std::time::Instant>,
+ }
+ 
+ impl MetalRenderer {
+@@ -196,7 +225,10 @@ impl MetalRenderer {
+         // Support direct-to-display rendering if the window is not transparent
+         // https://developer.apple.com/documentation/metal/managing-your-game-window-for-metal-in-macos
+         layer.setOpaque(!transparent);
+-        layer.setMaximumDrawableCount(3);
++        // Sudomail: three window-sized drawables while frames come one after another (a launch,
++        // an animation), two once the window is at rest (`completed_frame`, `at_rest`): a
++        // third only holds memory then, and without it a busy window waits for one.
++        layer.setMaximumDrawableCount(BUSY_DRAWABLES);
+         // Allow texture reading for visual tests and UI automation screenshots
+         // (captures without ScreenCaptureKit). Only debug builds pay the
+         // presentation cost, even when `test-support` is compiled in.
+@@ -412,9 +444,40 @@ impl MetalRenderer {
+             core_video_texture_cache,
+             #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
+             headless_render_target: None,
++            drawables: BUSY_DRAWABLES,
++            drew: false,
++            frames_at_rest: 0,
++            last_drawn: None,
+         })
+     }
+ 
++    /// Sudomail: the window completed a frame (each refresh, drawn or not). After
++    /// `REST_FRAMES` in a row with nothing drawn, it is at rest.
++    pub fn completed_frame(&mut self) {
++        if std::mem::take(&mut self.drew) {
++            self.frames_at_rest = 0;
++            return;
++        }
++        self.frames_at_rest = self.frames_at_rest.saturating_add(1);
++        if self.frames_at_rest >= REST_FRAMES {
++            self.at_rest();
++        }
++    }
++
++    /// Sudomail: the window is at rest (its display link paused, or `REST_FRAMES` without a
++    /// frame drawn): it keeps `RESTING_DRAWABLES`, and the instance buffers are trimmed.
++    pub fn at_rest(&mut self) {
++        self.drew = false;
++        if self.drawables == RESTING_DRAWABLES {
++            return;
++        }
++        if let Some(layer) = &self.layer {
++            self.drawables = RESTING_DRAWABLES;
++            layer.setMaximumDrawableCount(RESTING_DRAWABLES);
++            self.instance_buffer_pool.lock().trim_idle();
++        }
++    }
++
+     pub fn layer(&self) -> Option<&CAMetalLayer> {
+         self.layer.as_deref()
+     }
+@@ -475,6 +538,19 @@ impl MetalRenderer {
+             self.shows_native_views = shows_native_views;
+             layer.setOpaque(self.opaque && !shows_native_views);
+         }
++        // Sudomail: a run of frames, after rest: the third drawable back, before waiting for
++        // one of two.
++        let now = std::time::Instant::now();
++        if self.drawables != BUSY_DRAWABLES
++            && self
++                .last_drawn
++                .is_some_and(|last| now - last < RUN_OF_FRAMES)
++        {
++            self.drawables = BUSY_DRAWABLES;
++            layer.setMaximumDrawableCount(BUSY_DRAWABLES);
++        }
++        self.drew = true;
++        self.last_drawn = Some(now);
+         let Some(drawable) = layer.nextDrawable() else {
+             log::error!(
+                 "failed to retrieve next drawable, drawable size: {:?}",
+diff --git a/third_party/gpui/gpui_platform_linux/src/linux/x11/client.rs b/third_party/gpui/gpui_platform_linux/src/linux/x11/client.rs
+index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..5ef9e88060e36bb6582472e37452b9bc52920745 100644
+--- a/third_party/gpui/gpui_platform_linux/src/linux/x11/client.rs
++++ b/third_party/gpui/gpui_platform_linux/src/linux/x11/client.rs
+@@ -86,6 +86,9 @@ pub(crate) struct WindowRef {
+     refresh_state: Option<RefreshState>,
+     last_visibility: Visibility,
+     is_mapped: bool,
++    // Sudomail: a pop-up asked to take the keyboard. The window manager leaves it alone
++    // (override-redirect), so it is given the keyboard itself once it is on screen.
++    focus_on_map: bool,
+ }
+ 
+ impl WindowRef {
+@@ -212,6 +215,9 @@ pub struct X11ClientState {
+     pub(crate) windows: FxHashMap<xproto::Window, WindowRef>,
+     pub(crate) mouse_focused_window: Option<xproto::Window>,
+     pub(crate) keyboard_focused_window: Option<xproto::Window>,
++    // Sudomail: a window of ours whose keyboard focus went to a child window inside it (an
++    // embedded web view). It stays active; a click on it takes the keyboard back.
++    pub(crate) focus_in_child: Option<xproto::Window>,
+     pub(crate) xkb: xkbc::State,
+     keyboard_layout: LinuxKeyboardLayout,
+     pub(crate) ximc: Option<X11rbClient<Rc<XCBConnection>>>,
+@@ -533,6 +539,7 @@ impl X11Connection {
+                 windows: FxHashMap::default(),
+                 mouse_focused_window: None,
+                 keyboard_focused_window: None,
++                focus_in_child: None,
+                 xkb: xkb_state,
+                 keyboard_layout,
+                 ximc,
+@@ -896,8 +903,21 @@ impl X11Client {
+             }
+             Event::MapNotify(event) => {
+                 let mut state = self.0.borrow_mut();
++                let mut focus = false;
+                 if let Some(window_ref) = state.windows.get_mut(&event.window) {
+                     window_ref.is_mapped = true;
++                    focus = std::mem::take(&mut window_ref.focus_on_map);
++                }
++                if focus {
++                    state
++                        .xcb_connection
++                        .set_input_focus(
++                            xproto::InputFocus::PARENT,
++                            event.window,
++                            x11rb::CURRENT_TIME,
++                        )
++                        .log_err();
++                    xcb_flush(&state.xcb_connection);
+                 }
+                 handle_visibility_changed(state, event.window);
+             }
+@@ -1042,19 +1062,34 @@ impl X11Client {
+                 }
+             }
+             Event::ConfigureNotify(event) => {
++                let window = self.get_window(event.window)?;
++                // Under a window manager that frames its windows, a real ConfigureNotify gives
++                // the window's place inside its frame (0,32 below the title bar), and only one
++                // the window manager sends (synthetic: the high bit of the response type) its
++                // place on the screen: the real one's place is asked of the X server instead.
++                // Taken as the screen's, a menu opened on the leftmost monitor and the window's
++                // place was saved there.
++                let synthetic = event.response_type & 0x80 != 0;
++                let origin = if synthetic {
++                    Some(Point {
++                        x: event.x.into(),
++                        y: event.y.into(),
++                    })
++                } else {
++                    window.root_origin()
++                };
+                 let bounds = Bounds {
+-                    origin: Point {
++                    origin: origin.unwrap_or(Point {
+                         x: event.x.into(),
+                         y: event.y.into(),
+-                    },
++                    }),
+                     size: Size {
+                         width: event.width.into(),
+                         height: event.height.into(),
+                     },
+                 };
+-                let window = self.get_window(event.window)?;
+                 window
+-                    .set_bounds(bounds)
++                    .set_bounds(bounds, origin.is_some())
+                     .context("X11: Failed to set window bounds")
+                     .log_err();
+             }
+@@ -1069,6 +1104,7 @@ impl X11Client {
+                 let window = self.get_window(event.event)?;
+                 window.set_active(true);
+                 let mut state = self.0.borrow_mut();
++                state.focus_in_child = None;
+                 state.keyboard_focused_window = Some(event.event);
+                 if let Some(handler) = state.xim_handler.as_mut() {
+                     handler.window = event.event;
+@@ -1078,8 +1114,14 @@ impl X11Client {
+             }
+             Event::FocusOut(event) => {
+                 let window = self.get_window(event.event)?;
+-                window.set_active(false);
++                // Sudomail: focus that went to a child window inside this one (an embedded web
++                // view) leaves the window active, as it is on macOS and Windows.
++                let into_child = event.detail == xproto::NotifyDetail::INFERIOR;
++                if !into_child {
++                    window.set_active(false);
++                }
+                 let mut state = self.0.borrow_mut();
++                state.focus_in_child = into_child.then_some(event.event);
+                 // Set last scroll values to `None` so that a large delta isn't created if scrolling is done outside the window (the valuator is global)
+                 reset_all_pointer_device_scroll_positions(&mut state.pointer_device_states);
+                 state.keyboard_focused_window = None;
+@@ -1239,6 +1281,20 @@ impl X11Client {
+             Event::XinputButtonPress(event) => {
+                 let window = self.get_window(event.event)?;
+                 let mut state = self.0.borrow_mut();
++                // Sudomail: a click on the window takes the keyboard back from a child window
++                // inside it (X moves focus only when asked).
++                if state.focus_in_child == Some(event.event) {
++                    state.focus_in_child = None;
++                    state
++                        .xcb_connection
++                        .set_input_focus(
++                            xproto::InputFocus::PARENT,
++                            event.event,
++                            x11rb::CURRENT_TIME,
++                        )
++                        .log_err();
++                    xcb_flush(&state.xcb_connection);
++                }
+ 
+                 let modifiers = modifiers_from_xinput_info(event.mods);
+                 state.modifiers = modifiers;
+@@ -1697,6 +1753,7 @@ impl X11Client {
+         handle: AnyWindowHandle,
+         params: WindowParams,
+     ) -> anyhow::Result<Box<dyn PlatformWindow>> {
++        let focus_on_map = params.kind == gpui::WindowKind::PopUp && params.focus;
+         let mut state = self.0.borrow_mut();
+         let parent_window = state
+             .keyboard_focused_window
+@@ -1755,6 +1812,7 @@ impl X11Client {
+             refresh_state: None,
+             last_visibility: Visibility::UNOBSCURED,
+             is_mapped: false,
++            focus_on_map,
+         };
+ 
+         state.windows.insert(x_window, window_ref);
+@@ -2689,6 +2747,15 @@ fn get_scale_factor(
+         return scale;
+     }
+ 
++    // XWayland's RandR gives each monitor's physical size, not the scale the Wayland desktop
++    // was set to, and GPUI keeps one scale for every monitor: a laptop panel's density then
++    // drew the app 2.5 times too large on an external screen at 1. GTK and Qt draw at 1
++    // here unless told otherwise, and so does GPUI (Xft.dpi or the variable above set it).
++    if is_xwayland(connection) {
++        log::info!("Using scale factor 1.0 under XWayland (no Xft.dpi)");
++        return 1.0;
++    }
++
+     if let Some(scale) = get_randr_scale_factor(connection, screen_index) {
+         log::info!("Using RandR scale factor: {}", scale);
+         return scale;
+@@ -2698,6 +2765,17 @@ fn get_scale_factor(
+     1.0
+ }
+ 
++/// Whether the X server is XWayland: it has the XWAYLAND extension since Xwayland 23.1, and
++/// before that only the Wayland session's own variable tells.
++fn is_xwayland(connection: &XCBConnection) -> bool {
++    std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
++        || connection
++            .extension_information("XWAYLAND")
++            .ok()
++            .flatten()
++            .is_some()
++}
++
+ fn get_randr_scale_factor(connection: &XCBConnection, screen_index: usize) -> Option<f32> {
+     let root = connection.setup().roots.get(screen_index)?.root;
+ 
+diff --git a/third_party/gpui/gpui_platform_linux/src/linux/x11/window.rs b/third_party/gpui/gpui_platform_linux/src/linux/x11/window.rs
+index f86d6094cd213bc77a9b78c1454277b3b5632d88..2472b62cc35bddc8899560c9a59aff3fbd0acf10 100644
+--- a/third_party/gpui/gpui_platform_linux/src/linux/x11/window.rs
++++ b/third_party/gpui/gpui_platform_linux/src/linux/x11/window.rs
+@@ -284,6 +284,10 @@ pub struct X11WindowState {
+     visibility: WindowVisibility,
+     hovered: bool,
+     force_render_after_recovery: bool,
++    /// After a recovery from a lost GPU failed: when to try again, and how long the wait
++    /// after that one is. Each try blocks this thread for a while (`recover` waits for the
++    /// driver), so trying on every frame leaves no time for input or anything else.
++    recovery_retry: Option<(std::time::Instant, std::time::Duration)>,
+     fullscreen: bool,
+     client_side_decorations_supported: bool,
+     decorations: WindowDecorations,
+@@ -848,6 +852,7 @@ impl X11WindowState {
+                 visibility: WindowVisibility::Hidden,
+                 hovered: false,
+                 force_render_after_recovery: false,
++                recovery_retry: None,
+                 fullscreen: false,
+                 maximized_vertical: false,
+                 maximized_horizontal: false,
+@@ -1053,6 +1058,22 @@ impl X11Window {
+ }
+ 
+ impl X11WindowStatePtr {
++    /// The window's place on the screen (its top left in the root window), asked of the X
++    /// server. None if it could not say.
++    pub fn root_origin(&self) -> Option<Point<i32>> {
++        let root = self.state.borrow().x_root_window;
++        let reply = self
++            .xcb
++            .translate_coordinates(self.x_window, root, 0, 0)
++            .ok()?
++            .reply()
++            .ok()?;
++        Some(Point {
++            x: reply.dst_x.into(),
++            y: reply.dst_y.into(),
++        })
++    }
++
+     pub fn should_close(&self) -> bool {
+         let mut cb = self.callbacks.borrow_mut();
+         if let Some(mut should_close) = cb.should_close.take() {
+@@ -1311,7 +1332,10 @@ impl X11WindowStatePtr {
+         bounds.map(|b| b.scale(scale_factor))
+     }
+ 
+-    pub fn set_bounds(&self, bounds: Bounds<i32>) -> anyhow::Result<()> {
++    /// The window's new bounds. `origin_known`: their origin is the window's place on the
++    /// screen (from the window manager, or asked of the X server), so it is taken on a resize
++    /// too, as maximizing both moves and resizes the window.
++    pub fn set_bounds(&self, bounds: Bounds<i32>, origin_known: bool) -> anyhow::Result<()> {
+         let (is_resize, content_size, scale_factor) = {
+             let mut state = self.state.borrow_mut();
+             let bounds = bounds.map(|f| px(f as f32 / state.scale_factor));
+@@ -1319,9 +1343,9 @@ impl X11WindowStatePtr {
+             let is_resize = bounds.size.width != state.bounds.size.width
+                 || bounds.size.height != state.bounds.size.height;
+ 
+-            // If it's a resize event (only width/height changed), we ignore `bounds.origin`
+-            // because it contains wrong values.
+-            if is_resize {
++            // A resize whose origin is not known (only width/height changed) keeps the
++            // place it had: the event's own origin is then relative to the frame.
++            if is_resize && !origin_known {
+                 state.bounds.size = bounds.size;
+             } else {
+                 state.bounds = bounds;
+@@ -1786,6 +1810,11 @@ impl PlatformWindow for X11Window {
+         };
+ 
+         if renderer.device_lost() {
++            let now = std::time::Instant::now();
++            if inner.recovery_retry.is_some_and(|(at, _)| now < at) {
++                inner.force_render_after_recovery = true;
++                return;
++            }
+             let raw_window = RawWindow {
+                 connection: as_raw_xcb_connection::AsRawXcbConnection::as_raw_xcb_connection(
+                     &*self.0.xcb,
+@@ -1795,9 +1824,19 @@ impl PlatformWindow for X11Window {
+                 visual_id: inner.visual_id,
+             };
+             match renderer.recover(&raw_window) {
+-                Ok(()) => {}
++                Ok(()) => {
++                    log::warn!("GPU recovered");
++                    inner.recovery_retry = None;
++                }
+                 Err(err) => {
+-                    log::warn!("GPU recovery failed, will retry on next frame: {err}");
++                    // 1 s, then twice as long each time, up to 30 s.
++                    let wait = inner
++                        .recovery_retry
++                        .map_or(std::time::Duration::from_secs(1), |(_, wait)| {
++                            (wait * 2).min(std::time::Duration::from_secs(30))
++                        });
++                    log::warn!("GPU recovery failed, will retry in {wait:?}: {err}");
++                    inner.recovery_retry = Some((std::time::Instant::now() + wait, wait));
+                 }
+             }
+ 
+diff --git a/third_party/gpui/gpui_platform_macos/src/platform.rs b/third_party/gpui/gpui_platform_macos/src/platform.rs
+index e8d35bb8da2a9377cc4ac48bcb86525da1fecd7d..f0cda8f802b7c244b8d9811ad8a9c6197a3a11b3 100644
+--- a/third_party/gpui/gpui_platform_macos/src/platform.rs
++++ b/third_party/gpui/gpui_platform_macos/src/platform.rs
+@@ -296,7 +296,7 @@ impl MacPlatform {
+                 menu_item.setSubmenu(Some(&menu));
+                 application_menu.addItem(&menu_item);
+ 
+-                if menu_config.name == "Window" {
++                if menu_config.windows_menu {
+                     let app: *mut AnyObject = msg_send![APP_CLASS, sharedApplication];
+                     let _: () = msg_send![app, setWindowsMenu: &*menu];
+                 }
+@@ -443,6 +443,7 @@ impl MacPlatform {
+                     name,
+                     items,
+                     disabled,
++                    ..
+                 }) => {
+                     let item = NSMenuItem::new(self.1);
+                     let submenu = NSMenu::new(self.1);
+diff --git a/third_party/gpui/gpui_platform_macos/src/window.rs b/third_party/gpui/gpui_platform_macos/src/window.rs
+index 17d89dfcf9384fa5c9766ab9f4b1bc1dadb5fe0c..88b5ed2397250e269e03514f9a6c75149d610839 100644
+--- a/third_party/gpui/gpui_platform_macos/src/window.rs
++++ b/third_party/gpui/gpui_platform_macos/src/window.rs
+@@ -3753,7 +3753,12 @@ extern "C" fn step(view: *mut c_void) {
+             signal_source,
+             ..Default::default()
+         });
+-        window_state.lock().request_frame_callback = Some(callback);
++        {
++            let mut lock = window_state.lock();
++            lock.request_frame_callback = Some(callback);
++            // Sudomail: the renderer keeps fewer drawables once the window is at rest.
++            lock.renderer.completed_frame();
++        }
+         native_views::check_pointer_after_frame(&window_state);
+     }
+ }
+@@ -3775,8 +3780,17 @@ fn display_link_frame(window_state: &Rc<Mutex<MacWindowState>>) {
+         signal_source: FrameRequestSource::NativeCallback,
+         ..Default::default()
+     });
+-    window_state.lock().request_frame_callback = Some(callback);
+-    frames.end_frame();
++    {
++        let mut lock = window_state.lock();
++        lock.request_frame_callback = Some(callback);
++        // Sudomail: an idle tick pauses the link, so the window is at rest; else it completed
++        // a frame. The renderer keeps fewer drawables at rest.
++        if frames.end_frame() {
++            lock.renderer.at_rest();
++        } else {
++            lock.renderer.completed_frame();
++        }
++    }
+     native_views::check_pointer_after_frame(window_state);
+ }
+ 
+diff --git a/third_party/gpui/gpui_platform_windows/src/events.rs b/third_party/gpui/gpui_platform_windows/src/events.rs
+index b28715e329040cff78bad8f03e398da0d3976041..b8c9eed4282ddc959846949b4e4fb1664950c8ac 100644
+--- a/third_party/gpui/gpui_platform_windows/src/events.rs
++++ b/third_party/gpui/gpui_platform_windows/src/events.rs
+@@ -94,6 +94,9 @@ impl WindowsWindowInner {
+             // whichever window was active before the click. If that handler consumes the
+             // press, `DefWindowProc` never sees it, so the window is never activated at all.
+             // So, let's eagerly activate the window.
++            // Sudomail: a pop-up that is not to take the keyboard (`WS_EX_NOACTIVATE`) is not
++            // activated by a click either, so focus stays where it was.
++            WM_MOUSEACTIVATE if no_activate(handle) => Some(MA_NOACTIVATE as isize),
+             WM_MOUSEACTIVATE => Some(MA_ACTIVATE as isize),
+             WM_ACTIVATE => self.handle_activate_msg(wparam),
+             WM_CREATE => self.handle_create_msg(handle),
+@@ -486,7 +489,14 @@ impl WindowsWindowInner {
+         button: MouseButton,
+         lparam: LPARAM,
+     ) -> Option<isize> {
+-        unsafe { SetCapture(handle) };
++        unsafe {
++            // Sudomail: a child window (an app's web view) may hold the keyboard: a click on the
++            // app's own drawing gives it back to the window.
++            if GetFocus() != handle && !no_activate(handle) {
++                SetFocus(Some(handle)).log_err();
++            }
++            SetCapture(handle)
++        };
+ 
+         let Some(mut func) = self.state.callbacks.input.take() else {
+             return Some(1);
+@@ -1855,3 +1865,9 @@ fn notify_frame_changed(handle: HWND) {
+         .log_err();
+     }
+ }
++
++/// Sudomail: a pop-up made not to take the keyboard (`WS_EX_NOACTIVATE`).
++fn no_activate(handle: HWND) -> bool {
++    let style = unsafe { GetWindowLongW(handle, GWL_EXSTYLE) } as u32;
++    style & WS_EX_NOACTIVATE.0 != 0
++}
+diff --git a/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs b/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs
+index 95dc1fbf7676cbbcd6e318a8854745fb0604b522..519b62ad8374b80295f82e42e6a2ef40f99c8cda 100644
+--- a/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs
++++ b/third_party/gpui/gpui_platform_windows/src/gpui_platform_windows.rs
+@@ -34,5 +34,7 @@ pub(crate) use window::*;
+ pub(crate) use wrapper::*;
+ 
+ pub use platform::WindowsPlatform;
++/// Sudomail: see `hold_main_thread_tasks`.
++pub use platform::hold_main_thread_tasks;
+ 
+ pub(crate) use windows::Win32::Foundation::HWND;
+diff --git a/third_party/gpui/gpui_platform_windows/src/graphics.rs b/third_party/gpui/gpui_platform_windows/src/graphics.rs
+index 8051572aa29ec7dbde6d4ff9d81c7d521b1b4d20..cbcd86f8c9bacc1b9d33e610405325db2c1ef20b 100644
+--- a/third_party/gpui/gpui_platform_windows/src/graphics.rs
++++ b/third_party/gpui/gpui_platform_windows/src/graphics.rs
+@@ -40,6 +40,15 @@ mod unavailable {
+         ) -> Result<GraphicsRenderer> {
+             match *self {}
+         }
++
++        pub(crate) fn create_renderer_with(
++            &self,
++            _hwnd: HWND,
++            _font_params: &crate::direct_write::FontRenderingParams,
++            _disable_direct_composition: bool,
++        ) -> Result<GraphicsRenderer> {
++            match *self {}
++        }
+     }
+ 
+     pub(crate) enum GraphicsRenderer {}
+diff --git a/third_party/gpui/gpui_platform_windows/src/platform.rs b/third_party/gpui/gpui_platform_windows/src/platform.rs
+index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..4acce817a900e043cb41559c6eb50859970467c4 100644
+--- a/third_party/gpui/gpui_platform_windows/src/platform.rs
++++ b/third_party/gpui/gpui_platform_windows/src/platform.rs
+@@ -181,6 +181,42 @@ impl Drop for PowerRequest {
+     }
+ }
+ 
++thread_local! {
++    /// Sudomail: how deep `hold_main_thread_tasks` is, whether a task arrived meanwhile, and
++    /// where to post it again (the platform window and its validation number).
++    static HELD: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
++    static MISSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++    static TASK_TARGET: std::cell::Cell<Option<(isize, usize)>> = const { std::cell::Cell::new(None) };
++}
++
++/// Sudomail: runs `f` with the app's main-thread tasks held until it returns. A Windows call
++/// that pumps messages while it waits (WebView2 being made, for one) would otherwise run
++/// them inside whatever has the app borrowed, such as a render, and they would find it
++/// borrowed. The dispatcher's wake stays posted meanwhile, so it posts no more; the held
++/// tasks run from one posted again when the outermost hold ends.
++pub fn hold_main_thread_tasks<R>(f: impl FnOnce() -> R) -> R {
++    HELD.with(|held| held.set(held.get() + 1));
++    let result = f();
++    let depth = HELD.with(|held| {
++        held.set(held.get() - 1);
++        held.get()
++    });
++    if depth == 0 && MISSED.with(|missed| missed.replace(false)) {
++        if let Some((hwnd, validation)) = TASK_TARGET.with(|target| target.get()) {
++            unsafe {
++                PostMessageW(
++                    Some(HWND(hwnd as _)),
++                    WM_GPUI_TASK_DISPATCHED_ON_MAIN_THREAD,
++                    WPARAM(validation),
++                    LPARAM(0),
++                )
++                .log_err();
++            }
++        }
++    }
++    result
++}
++
+ impl WindowsPlatform {
+     pub fn new(headless: bool) -> Result<Self> {
+         anyhow::ensure!(
+@@ -238,6 +274,9 @@ impl WindowsPlatform {
+             .inner
+             .take()
+             .context("CreateWindowExW did not run correctly")??;
++        if let Ok(handle) = result.as_ref() {
++            TASK_TARGET.with(|target| target.set(Some((handle.0 as isize, validation_number))));
++        }
+         let mut power_status = SYSTEM_POWER_STATUS::default();
+         match unsafe { GetSystemPowerStatus(&mut power_status) } {
+             Ok(()) => inner
+@@ -1329,6 +1368,11 @@ impl WindowsPlatformInner {
+ 
+     #[inline]
+     fn run_foreground_task(&self) -> Option<isize> {
++        // Sudomail: held (`hold_main_thread_tasks`): they stay queued and run when it ends.
++        if HELD.with(|held| held.get()) > 0 {
++            MISSED.with(|missed| missed.set(true));
++            return Some(0);
++        }
+         const MAIN_TASK_TIMEOUT: u128 = 10;
+ 
+         let start = std::time::Instant::now();
+diff --git a/third_party/gpui/gpui_platform_windows/src/window.rs b/third_party/gpui/gpui_platform_windows/src/window.rs
+index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..223cd1c4b8d7f77afd3f8a57c530d1a7a72b87da 100644
+--- a/third_party/gpui/gpui_platform_windows/src/window.rs
++++ b/third_party/gpui/gpui_platform_windows/src/window.rs
+@@ -147,7 +147,10 @@ impl WindowsWindowState {
+         let font_params = system_font_rendering_params();
+         #[cfg(feature = "d3d11")]
+         let font_params = font_params.into();
+-        let renderer = graphics.create_renderer(hwnd, font_params)?;
++        // Sudomail: the renderer draws through DirectComposition exactly when the window was
++        // made for it (`WS_EX_NOREDIRECTIONBITMAP`), so a pop-up can keep it on its own.
++        let direct_composition = (window_params.dwExStyle & WS_EX_NOREDIRECTIONBITMAP).0 != 0;
++        let renderer = graphics.create_renderer_with(hwnd, font_params, !direct_composition)?;
+         let callbacks = Callbacks::default();
+         let input_handler = None;
+         let pending_surrogate = None;
+@@ -519,7 +522,14 @@ impl WindowsWindow {
+ 
+             (dwexstyle, dwstyle)
+         };
+-        if graphics.uses_direct_composition() {
++        // Sudomail: a pop-up that is not to take the keyboard is never activated: address
++        // suggestions, tooltips and notices leave focus where it was.
++        if params.kind == WindowKind::PopUp && !params.focus {
++            dwexstyle |= WS_EX_NOACTIVATE;
++        }
++        // Sudomail: a pop-up holds no child window (a web view), so it keeps DirectComposition
++        // and with it a transparent background: without it, its clear corners draw black.
++        if graphics.uses_direct_composition() || params.kind == WindowKind::PopUp {
+             dwexstyle |= WS_EX_NOREDIRECTIONBITMAP;
+         }
+ 
+@@ -583,6 +593,7 @@ impl WindowsWindow {
+         configure_dwm_dark_mode(hwnd, appearance);
+         if params.kind == WindowKind::PopUp {
+             hide_dwm_border(hwnd, windows_build_number);
++            plain_pop_up(hwnd);
+         }
+         this.state.border_offset.update(hwnd)?;
+         let placement =
+@@ -944,6 +955,11 @@ impl PlatformWindow for WindowsWindow {
+             WindowBackgroundAppearance::Opaque => {
+                 set_window_composition_attribute(hwnd, build_number, None, 0);
+             }
++            // Sudomail: a pop-up drawn through DirectComposition is see-through where it draws
++            // nothing already; an accent would tint all of it pale.
++            WindowBackgroundAppearance::Transparent if is_plain_pop_up(hwnd) => {
++                set_window_composition_attribute(hwnd, build_number, None, 0);
++            }
+             WindowBackgroundAppearance::Transparent => {
+                 set_window_composition_attribute(hwnd, build_number, None, 2);
+             }
+@@ -1651,6 +1667,35 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
+     }
+ }
+ 
++/// Sudomail: a pop-up draws its own corners and shadow: Windows 11 must not round it or put its
++/// frame's shadow around the whole window (the clear margin the pop-up keeps for its own).
++fn plain_pop_up(hwnd: HWND) {
++    let corners = DWMWCP_DONOTROUND;
++    let no_frame = DWMNCRP_DISABLED;
++    unsafe {
++        DwmSetWindowAttribute(
++            hwnd,
++            DWMWA_WINDOW_CORNER_PREFERENCE,
++            &corners as *const _ as _,
++            std::mem::size_of_val(&corners) as u32,
++        )
++        .log_err();
++        DwmSetWindowAttribute(
++            hwnd,
++            DWMWA_NCRENDERING_POLICY,
++            &no_frame as *const _ as _,
++            std::mem::size_of_val(&no_frame) as u32,
++        )
++        .log_err();
++    }
++}
++
++/// Sudomail: a pop-up drawn through DirectComposition (`WS_EX_NOREDIRECTIONBITMAP`).
++fn is_plain_pop_up(hwnd: HWND) -> bool {
++    let style = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32;
++    style & WS_EX_TOOLWINDOW.0 != 0 && style & WS_EX_NOREDIRECTIONBITMAP.0 != 0
++}
++
+ /// Pop-ups are created as overlapped windows, which Windows 11 outlines with its window border.
+ fn hide_dwm_border(hwnd: HWND, windows_build_number: u32) {
+     // DWMWA_BORDER_COLOR is available only on Windows 11 (build 22000) or later
+diff --git a/third_party/gpui/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs b/third_party/gpui/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs
+index ae8cac64608a7d7f76df44db7abe5b6e2f1b09d0..961e56b9f03720f17324640c2e5aad59fb238f11 100644
+--- a/third_party/gpui/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs
++++ b/third_party/gpui/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs
+@@ -53,11 +53,23 @@ impl D3D11Session {
+         &self,
+         hwnd: HWND,
+         font_params: FontRenderingParams,
++    ) -> Result<D3D11Renderer> {
++        self.create_renderer_with(hwnd, font_params, self.disable_direct_composition)
++    }
++
++    /// Sudomail: creates the renderer for a window that chooses DirectComposition for itself,
++    /// such as a pop-up that keeps it, and with it a see-through background, in a session
++    /// that turned it off for windows holding a web view.
++    pub fn create_renderer_with(
++        &self,
++        hwnd: HWND,
++        font_params: FontRenderingParams,
++        disable_direct_composition: bool,
+     ) -> Result<D3D11Renderer> {
+         D3D11Renderer::new(
+             hwnd,
+             &self.devices,
+-            self.disable_direct_composition,
++            disable_direct_composition,
+             font_params,
+             self.invalidate_devices.clone(),
+         )
