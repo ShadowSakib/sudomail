@@ -93,14 +93,14 @@ use gpui::{
 };
 
 use app::{
-    AboutSudomail, ActualSize, CheckForUpdates, Compose, Diagnostics, Dismiss, DockDrafts, DockInbox,
-    DockSent, DockSnoozed, DockStarred, GoNumber, HideApp, HideOthers, HideWindow,
+    AboutSudomail, ActualSize, CheckForUpdates, Compose, Diagnostics, Dismiss, DockDrafts,
+    DockInbox, DockSent, DockSnoozed, DockStarred, GoNumber, HideApp, HideOthers, HideWindow,
     MenuCommandPalette, MenuCompose, MenuForwardAsAttachment, MenuForwardMessage, MenuMarkDone,
     MenuMarkUnread, MenuMoveTo, MenuReload, MenuReply, MenuReplyAll, MenuReportSpam, MenuSearch,
     MenuShortcuts, MenuSnooze, MenuStar, MenuToggleList, MenuToggleOriginal, MenuToggleSidebar,
-    MenuToggleTheme, MenuTrash, MenuUndo, Minimize, Sudomail, OpenSettings, OpenSidebarRow, Print,
-    PrintMessage, Quit, ReleaseNotes, Reload, ReportProblem, ShowAll, TextBigger, TextDefault,
-    TextSmaller, ToggleList, ToggleTheme, UseDarkAppearance, UseLightAppearance,
+    MenuToggleTheme, MenuTrash, MenuUndo, Minimize, OpenSettings, OpenSidebarRow, Print,
+    PrintMessage, Quit, ReleaseNotes, Reload, ReportProblem, ShowAll, Sudomail, TextBigger,
+    TextDefault, TextSmaller, ToggleList, ToggleTheme, UseDarkAppearance, UseLightAppearance,
     UseSystemAppearance, ZoomIn, ZoomOut,
 };
 

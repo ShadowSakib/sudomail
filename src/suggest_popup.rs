@@ -165,7 +165,8 @@ impl Sudomail {
                     // leaves no list floating over it. A press on the list itself can take
                     // the window's focus for a moment, so not while a button is down.
                     // Screenshots of it are taken from a window that is not in front.
-                    let pinned = std::env::var("SUDOMAIL_SCREEN").as_deref() == Ok("compose-suggest");
+                    let pinned =
+                        std::env::var("SUDOMAIL_SCREEN").as_deref() == Ok("compose-suggest");
                     cx.spawn_in(window, async move |this, cx| {
                         loop {
                             cx.background_executor()

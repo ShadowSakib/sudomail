@@ -2137,7 +2137,8 @@ impl Sudomail {
         }
         // Mail opens in its original formatting by default; SUDOMAIL_READER=1 starts in the
         // native reader instead. Messages without HTML always use the reader.
-        this.original = this.settings.original_view && std::env::var_os("SUDOMAIL_READER").is_none();
+        this.original =
+            this.settings.original_view && std::env::var_os("SUDOMAIL_READER").is_none();
         this.original_images = this.settings.load_images;
         // The print view's pages loading, and their answers (`print_event`).
         cx.spawn(async move |this, cx| {

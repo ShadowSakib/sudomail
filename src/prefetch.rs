@@ -5,8 +5,8 @@
 
 use super::*;
 use mailbox::{StoreOpened, StoreRead};
-use sudomail_core::{listing, mailstore};
 use std::sync::{Condvar, Mutex};
+use sudomail_core::{listing, mailstore};
 
 enum State {
     /// Nothing read: a sample copy, or started too late.

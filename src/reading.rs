@@ -5905,7 +5905,8 @@ mod tests {
         fn new() -> Self {
             let mut id = [0u8; 8];
             getrandom::getrandom(&mut id).unwrap();
-            let dir = std::env::temp_dir().join(format!("sudomail-test-{}", u64::from_le_bytes(id)));
+            let dir =
+                std::env::temp_dir().join(format!("sudomail-test-{}", u64::from_le_bytes(id)));
             std::fs::create_dir(&dir).unwrap();
             Scratch(dir)
         }

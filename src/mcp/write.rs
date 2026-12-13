@@ -8,12 +8,12 @@ use std::path::PathBuf;
 
 use base64::Engine as _;
 use futures::channel::oneshot;
-use sudomail_core::mail::{self, Change};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock as Content};
 use rmcp::{Json, tool, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use sudomail_core::mail::{self, Change};
 
 use super::access::{self, Level, Outcome};
 use super::drafts::{self, Asked, Kind};

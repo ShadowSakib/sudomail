@@ -10,8 +10,8 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
-use sudomail_core::store::Store;
 use serde::{Deserialize, Serialize};
+use sudomail_core::store::Store;
 
 /// What an assistant may do in one account. Each level includes the ones before it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

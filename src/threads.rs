@@ -657,7 +657,11 @@ impl Sudomail {
             let reading = store.clone();
             let list: Vec<Snooze> = cx
                 .background_executor()
-                .spawn(async move { reading.load(sudomail_core::snooze::LIST).unwrap_or_default() })
+                .spawn(async move {
+                    reading
+                        .load(sudomail_core::snooze::LIST)
+                        .unwrap_or_default()
+                })
                 .await;
             this.update(cx, |this, cx| {
                 let same_store = this

@@ -25,6 +25,12 @@ Sudomail's mail engine is vendored in `core/` as `sudomail-core`; Cargo builds i
 
 Without an account set up, or with `SUDOMAIL_DEMO=1`, Sudomail runs on built-in sample data and never touches the network. To use a real account in a build of your own, see [Connecting your mail](accounts.md#gmail).
 
+To build on Windows, it needs Rust 1.100 or newer on the MSVC toolchain (Visual Studio's Build Tools with the C++ workload), Strawberry Perl and NASM on `PATH`, and the WebView2 runtime (part of Windows 11 and current Windows 10). Windows has no CommonCrypto, so the encrypted store's SQLCipher takes its crypto from OpenSSL: build with `--features vendored-openssl`, which compiles OpenSSL too (it is what `.github/workflows/windows.yml` does).
+
+```pwsh
+cargo build --features vendored-openssl
+```
+
 To build the Mac app:
 
 ```sh

@@ -3092,7 +3092,11 @@ impl AccountSheet {
     }
 
     /// Puts the cursor in the User name field, to type it.
-    fn type_username(&mut self, pending_focus: &mut Option<FocusHandle>, cx: &mut Context<Sudomail>) {
+    fn type_username(
+        &mut self,
+        pending_focus: &mut Option<FocusHandle>,
+        cx: &mut Context<Sudomail>,
+    ) {
         let focus = self.username.read(cx).focus_handle(cx);
         // The window the form is in takes it (see `focus`).
         if self.in_settings {

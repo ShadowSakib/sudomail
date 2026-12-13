@@ -146,8 +146,9 @@ sudomail.app are unchanged.
   on the tagged commit (main).
 - The private key is the `SUDOMAIL_WINDOWS_UPDATE_KEY` secret of the `windows-release`
   environment, seen by that job only and only for a release tag, with a copy kept off the repo
-  by the owner ([Releasing](releasing.md#on-github)). The public key is built in (`KEY` in
-  `src/update_windows.rs`). Losing the private key means a new key, and every PC
+  by the owner ([Releasing](releasing.md#on-github)). The builds embed its public half, 64 hex
+  digits, from the repository variable `SUDOMAIL_UPDATE_KEY` (`UPDATE_KEY` in `src/update.rs`); a
+  build without one takes no update. Losing the private key means a new key, and every PC
   installing the next version by hand once.
 - Sudomail downloads the installer, keeps it only if the checksum and the signature match,
   and runs it quietly once it quits. Only a copy the installer put in place updates itself

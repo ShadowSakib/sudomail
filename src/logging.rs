@@ -173,7 +173,10 @@ mod crash {
             b"\nsudomail: crashed (SIGFPE: arithmetic error)\n",
         ),
         (libc::SIGABRT, b"\nsudomail: crashed (SIGABRT: aborted)\n"),
-        (libc::SIGTRAP, b"\nsudomail: crashed (SIGTRAP: fatal error)\n"),
+        (
+            libc::SIGTRAP,
+            b"\nsudomail: crashed (SIGTRAP: fatal error)\n",
+        ),
     ];
 
     /// What each signal did before: set once, before the handler is, and only read after.

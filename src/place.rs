@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use sudomail_core::mail::View;
 use serde::{Deserialize, Serialize};
+use sudomail_core::mail::View;
 
 /// The account shown and the mailbox open in it. A label is kept by its id (its place in
 /// the list moves as labels are made), and every account's label by its name, as the

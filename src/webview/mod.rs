@@ -294,7 +294,9 @@ fn visible_part(full: Bounds, clip: Bounds, left: f32) -> Bounds {
 fn head(mark: &str, darkened: bool) -> String {
     let mut head = String::from("<style>html{overflow-y:hidden!important}</style>");
     if darkened {
-        head.push_str(&format!("<meta name=\"sudomail-darken\" content=\"{mark}\">"));
+        head.push_str(&format!(
+            "<meta name=\"sudomail-darken\" content=\"{mark}\">"
+        ));
     }
     head
 }

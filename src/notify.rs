@@ -329,7 +329,8 @@ pub fn show_while_active() {
         return;
     }
     SET.call_once(|| {
-        let Some(mut decl) = ClassDecl::new("SudomailNotificationDelegate", class!(NSObject)) else {
+        let Some(mut decl) = ClassDecl::new("SudomailNotificationDelegate", class!(NSObject))
+        else {
             return;
         };
         if let Some(protocol) = Protocol::get("UNUserNotificationCenterDelegate") {

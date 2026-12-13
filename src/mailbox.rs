@@ -75,7 +75,11 @@ type StoredSource = (
 );
 
 /// A mailbox in an account's kept mail: the database, the mailbox and its label.
-type KeptSource = (Arc<sudomail_core::mailstore::MailStore>, View, Option<String>);
+type KeptSource = (
+    Arc<sudomail_core::mailstore::MailStore>,
+    View,
+    Option<String>,
+);
 
 /// What was read of a mailbox on disk: its rows, and where each account's next page starts
 /// (`None`: the account shown's).
@@ -806,7 +810,8 @@ impl Sudomail {
                         scope.spawn(move || {
                             for ((id, client), slot) in ids.iter().zip(clients).zip(out) {
                                 // Ahead of being asked for: it gives way to the list.
-                                *slot = Some(sudomail_core::quota::background(|| client.thread(id)));
+                                *slot =
+                                    Some(sudomail_core::quota::background(|| client.thread(id)));
                             }
                         });
                     }

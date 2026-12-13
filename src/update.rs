@@ -579,15 +579,41 @@ use linux::fetch_and_unpack;
 #[cfg(target_os = "linux")]
 pub use linux::{bundle, install, install_on_quit, staged};
 
-/// The public half of Sudomail's update key (Ed25519), for Windows and the Linux tarball. Its
+/// The public half of the key that signs Sudomail's Windows and Linux updates (Ed25519, its
+/// 32 bytes as 64 hex digits), set with `SUDOMAIL_UPDATE_KEY` when building a release. Its
 /// private half signs each release in `.github/workflows/windows.yml` and `linux.yml` (the
 /// `SUDOMAIL_WINDOWS_UPDATE_KEY` secret); each system signs a text of its own (`sudomail-windows-
 /// update`, `sudomail-linux-update`), so one's signature never passes for the other's.
+///
+/// A build without a key (any build that isn't a release) takes no update: it never trusts a
+/// key it was not built with, and Sudomail keeps no key of another project's.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
-const UPDATE_KEY: [u8; 32] = [
-    0x41, 0xec, 0x2d, 0x10, 0x25, 0x77, 0x68, 0x93, 0xdd, 0x33, 0x60, 0xa5, 0xf0, 0xe9, 0x1f, 0x64,
-    0x53, 0x3b, 0x6e, 0xfd, 0xfb, 0x67, 0x91, 0x5b, 0x15, 0xe4, 0x48, 0xf7, 0x62, 0xf0, 0x9e, 0xa4,
-];
+const UPDATE_KEY: Option<&str> = option_env!("SUDOMAIL_UPDATE_KEY");
+
+/// A key written as 64 hex digits (upper or lower case), or `None` when it is anything else.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn key_from_hex(hex: &str) -> Option<[u8; 32]> {
+    let hex = hex.as_bytes();
+    if hex.len() != 64 {
+        return None;
+    }
+    let mut key = [0u8; 32];
+    for (i, byte) in key.iter_mut().enumerate() {
+        let hi = (hex[i * 2] as char).to_digit(16)?;
+        let lo = (hex[i * 2 + 1] as char).to_digit(16)?;
+        *byte = (hi * 16 + lo) as u8;
+    }
+    Some(key)
+}
+
+/// Whether `signature` (base64) is the build's update key's Ed25519 signature of `message`.
+/// A build that was given no key (`SUDOMAIL_UPDATE_KEY`, see `UPDATE_KEY`) takes nothing.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn signed_by_the_build(message: &str, signature: &str) -> bool {
+    UPDATE_KEY
+        .and_then(key_from_hex)
+        .is_some_and(|key| signed_with(&key, message, signature))
+}
 
 /// Whether `signature` (base64) is `key`'s Ed25519 signature of `message`.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -691,5 +717,22 @@ mod tests {
         }
         assert!(checked(manifest("0.1.1-beta", &good, SHA)).is_err());
         assert!(checked(manifest("0.1.1", &good, "abc")).is_err());
+    }
+
+    #[test]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    fn an_update_key_is_64_hex_digits_and_nothing_else() {
+        // `SUDOMAIL_UPDATE_KEY`, as a release sets it: a key either case, and no other text.
+        let key = key_from_hex("8c07ce80139d5f98c0ffa8de495578c2e5b7db66ba6ecfc95ec57b29d6ab18b3");
+        assert_eq!(key.map(|key| key[0]), Some(0x8c));
+        assert_eq!(
+            key_from_hex("8C07CE80139D5F98C0FFA8DE495578C2E5B7DB66BA6ECFC95EC57B29D6AB18B3"),
+            key
+        );
+        // Short, long, not hex, empty: no key, so no update is ever taken for it.
+        assert!(key_from_hex("8c07").is_none());
+        assert!(key_from_hex(&"8c".repeat(33)).is_none());
+        assert!(key_from_hex(&"zz".repeat(32)).is_none());
+        assert!(key_from_hex("").is_none());
     }
 }

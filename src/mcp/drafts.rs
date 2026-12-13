@@ -302,7 +302,11 @@ mod tests {
 
     fn message() -> Message {
         let fake = sudomail_core::testing::Fake::new("me@example.com");
-        fake.add(sudomail_core::testing::Fake::thread("t1", &["INBOX"], 1_000));
+        fake.add(sudomail_core::testing::Fake::thread(
+            "t1",
+            &["INBOX"],
+            1_000,
+        ));
         use sudomail_core::mail::Provider;
         fake.thread("t1").expect("thread").remove(0)
     }

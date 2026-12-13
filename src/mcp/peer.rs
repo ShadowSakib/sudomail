@@ -240,6 +240,8 @@ fn path_of(pid: i32) -> Option<String> {
 /// The outermost app a program is inside ("/Applications/Claude.app/Contents/Frameworks/
 /// Claude Helper.app/…" is "Claude"), or the program's own name. A program named by its
 /// version (".local/share/claude/versions/2.1.300") is named by the folder it is kept in.
+/// Windows names the starter by its program's name itself, so this is Unix's.
+#[cfg(unix)]
 fn app_name(path: &str) -> String {
     let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
     if let Some(app) = parts.iter().find_map(|part| part.strip_suffix(".app")) {
@@ -481,7 +483,7 @@ mod windows_pipe {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::app_name;
 

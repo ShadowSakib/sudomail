@@ -787,7 +787,9 @@ impl Sudomail {
         {
             // The same Google account twice: drop the new sign-in, show the existing one.
             let duplicate = id.clone();
-            std::thread::spawn(move || sudomail_core::accounts::forget_secrets_and_mail(&duplicate));
+            std::thread::spawn(move || {
+                sudomail_core::accounts::forget_secrets_and_mail(&duplicate)
+            });
             self.notice = Some(t!("accounts-already-there"));
             self.switch_account(other, cx);
             return;
@@ -1564,9 +1566,10 @@ pub(super) fn stored_connection(
     microsoft: Option<&crate::microsoft::Config>,
 ) -> anyhow::Result<Option<Arc<mail::Client>>> {
     Ok(match account.kind() {
-        AccountKind::Jmap => {
-            sudomail_core::accounts::jmap_connection(account, crate::jmap::stored_token(&account.id)?)
-        }
+        AccountKind::Jmap => sudomail_core::accounts::jmap_connection(
+            account,
+            crate::jmap::stored_token(&account.id)?,
+        ),
         _ => sudomail_core::accounts::imap_connection(
             account,
             stored_credential(&account.id, microsoft)?,

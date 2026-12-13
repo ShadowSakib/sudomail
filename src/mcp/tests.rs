@@ -4,11 +4,11 @@
 
 use std::sync::Arc;
 
-use sudomail_core::mail;
-use sudomail_core::testing::Fake;
 use rmcp::ServiceExt;
 use rmcp::model::{CallToolRequestParams, CallToolResult};
 use serde_json::{Value, json};
+use sudomail_core::mail;
+use sudomail_core::testing::Fake;
 
 use super::TEST_ACCOUNTS;
 use super::access::{self, Access, Level};

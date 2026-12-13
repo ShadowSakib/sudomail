@@ -4112,95 +4112,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
-name = "sudomail"
-version = "0.1.60"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "block",
- "block2 0.6.2",
- "cairo-rs",
- "chrono",
- "core-foundation 0.10.0",
- "ed25519-dalek",
- "ego-tree",
- "fluent-bundle",
- "fluent-syntax",
- "futures",
- "gdkx11",
- "getrandom 0.2.17",
- "gpui",
- "gpui_platform",
- "gpui_platform_windows",
- "gtk",
- "image",
- "libc",
- "libsqlite3-sys",
- "log",
- "sudomail-core",
- "objc",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-contacts",
- "objc2-foundation 0.3.2",
- "objc2-web-kit",
- "raw-window-handle",
- "rmcp",
- "schemars",
- "scraper",
- "security-framework 3.7.0",
- "serde",
- "serde_json",
- "sha2 0.11.2",
- "sys-locale",
- "tokio",
- "unic-langid",
- "unicode-segmentation",
- "ureq",
- "url",
- "webkit2gtk",
- "webview2-com",
- "windows 0.62.2",
- "winresource",
- "wry",
- "x11-dl",
- "zbus 5.19.0",
-]
-
-[[package]]
-name = "sudomail-core"
-version = "0.1.69"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chacha20poly1305",
- "chrono",
- "futures",
- "getrandom 0.2.17",
- "html2text",
- "imagesize",
- "imap",
- "imap-proto",
- "keyring",
- "mail-parser",
- "psl",
- "resvg 0.50.0",
- "roxmltree 0.21.2",
- "rusqlite",
- "rustls",
- "rustls-platform-verifier",
- "scraper",
- "secret-service",
- "serde",
- "serde_json",
- "sha2 0.11.2",
- "tungstenite",
- "ureq",
- "url",
- "webpki-roots 1.0.12",
-]
-
-[[package]]
 name = "nix"
 version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6487,6 +6398,95 @@ name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
+
+[[package]]
+name = "sudomail"
+version = "0.1.60"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "block",
+ "block2 0.6.2",
+ "cairo-rs",
+ "chrono",
+ "core-foundation 0.10.0",
+ "ed25519-dalek",
+ "ego-tree",
+ "fluent-bundle",
+ "fluent-syntax",
+ "futures",
+ "gdkx11",
+ "getrandom 0.2.17",
+ "gpui",
+ "gpui_platform",
+ "gpui_platform_windows",
+ "gtk",
+ "image",
+ "libc",
+ "libsqlite3-sys",
+ "log",
+ "objc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-contacts",
+ "objc2-foundation 0.3.2",
+ "objc2-web-kit",
+ "raw-window-handle",
+ "rmcp",
+ "schemars",
+ "scraper",
+ "security-framework 3.7.0",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "sudomail-core",
+ "sys-locale",
+ "tokio",
+ "unic-langid",
+ "unicode-segmentation",
+ "ureq",
+ "url",
+ "webkit2gtk",
+ "webview2-com",
+ "windows 0.62.2",
+ "winresource",
+ "wry",
+ "x11-dl",
+ "zbus 5.19.0",
+]
+
+[[package]]
+name = "sudomail-core"
+version = "0.1.69"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chacha20poly1305",
+ "chrono",
+ "futures",
+ "getrandom 0.2.17",
+ "html2text",
+ "imagesize",
+ "imap",
+ "imap-proto",
+ "keyring",
+ "mail-parser",
+ "psl",
+ "resvg 0.50.0",
+ "roxmltree 0.21.2",
+ "rusqlite",
+ "rustls",
+ "rustls-platform-verifier",
+ "scraper",
+ "secret-service",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "tungstenite",
+ "ureq",
+ "url",
+ "webpki-roots 1.0.12",
+]
 
 [[package]]
 name = "svg_fmt"

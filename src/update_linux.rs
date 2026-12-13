@@ -31,7 +31,8 @@ use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::OwnedObjectPath;
 
 use super::{
-    Manifest, Progress, Reporter, Stage, UPDATE_KEY, download, newer, report, signed_with, work_dir,
+    Manifest, Progress, Reporter, Stage, download, newer, report, signed_by_the_build, signed_with,
+    work_dir,
 };
 
 /// Where the .deb and the .rpm install Sudomail.
@@ -185,7 +186,7 @@ pub(super) fn fetch_and_unpack(
         bail!("{}", t!("system-update-error-not-ours"));
     }
     let text = signed_text(machine, version, &manifest.sha256);
-    if !signed_with(&UPDATE_KEY, &text, &manifest.signature) {
+    if !signed_by_the_build(&text, &manifest.signature) {
         bail!("{}", t!("system-update-error-not-signed"));
     }
     let bytes = download(agent, manifest, reporter)?;
@@ -234,7 +235,7 @@ fn fetch_appimage(
         bail!("{}", t!("system-update-error-not-ours"));
     }
     let text = appimage_signed_text(machine, version, &manifest.sha256);
-    if !signed_with(&UPDATE_KEY, &text, &manifest.signature) {
+    if !signed_by_the_build(&text, &manifest.signature) {
         bail!("{}", t!("system-update-error-not-signed"));
     }
     // Checked against the size and checksum the signature covers.
@@ -560,7 +561,10 @@ mod tests {
             path("/usr/bin/sudomail (deleted)"),
             PathBuf::from("/usr/bin/sudomail")
         );
-        assert_eq!(path("/usr/bin/sudomail"), PathBuf::from("/usr/bin/sudomail"));
+        assert_eq!(
+            path("/usr/bin/sudomail"),
+            PathBuf::from("/usr/bin/sudomail")
+        );
     }
 
     #[test]
@@ -648,9 +652,21 @@ mod tests {
 
     #[test]
     fn an_rpm_update_names_its_release_too() {
-        assert!(update_matches("sudomail;0.1.28-1;x86_64;sudomail", "0.1.28"));
-        assert!(!update_matches("sudomail;0.1.28-;x86_64;sudomail", "0.1.28"));
-        assert!(!update_matches("sudomail;0.1.2-1;x86_64;sudomail", "0.1.28"));
-        assert!(!update_matches("sudomail;0.1.281-1;x86_64;sudomail", "0.1.28"));
+        assert!(update_matches(
+            "sudomail;0.1.28-1;x86_64;sudomail",
+            "0.1.28"
+        ));
+        assert!(!update_matches(
+            "sudomail;0.1.28-;x86_64;sudomail",
+            "0.1.28"
+        ));
+        assert!(!update_matches(
+            "sudomail;0.1.2-1;x86_64;sudomail",
+            "0.1.28"
+        ));
+        assert!(!update_matches(
+            "sudomail;0.1.281-1;x86_64;sudomail",
+            "0.1.28"
+        ));
     }
 }

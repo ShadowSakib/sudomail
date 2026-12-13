@@ -79,12 +79,15 @@ jobs:
           # As in the Mac release (scripts/bundle-macos.sh): the Google and Microsoft sign-in
           # clients, so accounts can be added, and the anonymous usage counts' write-only key
           # (src/usage.rs). Repository secrets; only this step sees them, never the lint and
-          # test steps. The update feed: the newest (not pre-) release's Windows manifest.
+          # test steps. The update feed: the newest (not pre-) release's Windows manifest, and
+          # the public key (a repository variable, from SUDOMAIL_WINDOWS_UPDATE_KEY above) the
+          # installer's signature is checked with (src/update.rs).
           SUDOMAIL_BUILTIN_GOOGLE_CLIENT_ID: ${{ secrets.SUDOMAIL_GOOGLE_CLIENT_ID }}
           SUDOMAIL_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.SUDOMAIL_GOOGLE_CLIENT_SECRET }}
           SUDOMAIL_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.SUDOMAIL_MICROSOFT_CLIENT_ID }}
           SUDOMAIL_POSTHOG_KEY: ${{ secrets.SUDOMAIL_POSTHOG_KEY }}
           SUDOMAIL_UPDATE_FEED: https://github.com/sudomail-mail/desktop/releases/latest/download/latest-windows.json
+          SUDOMAIL_UPDATE_KEY: ${{ vars.SUDOMAIL_UPDATE_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: sudomail-windows

@@ -97,6 +97,8 @@ jobs:
           SUDOMAIL_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.SUDOMAIL_GOOGLE_CLIENT_SECRET }}
           SUDOMAIL_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.SUDOMAIL_MICROSOFT_CLIENT_ID }}
           SUDOMAIL_POSTHOG_KEY: ${{ secrets.SUDOMAIL_POSTHOG_KEY }}
+          # The tarball's and the AppImage's signatures are checked with this public key.
+          SUDOMAIL_UPDATE_KEY: ${{ vars.SUDOMAIL_UPDATE_KEY }}
       # The binary from the step above, packed as is (no second build, no secrets here).
       - name: Pack the .deb, the .rpm and the tarball
         run: scripts/bundle-linux.sh
@@ -176,6 +178,7 @@ jobs:
           SUDOMAIL_BUILTIN_GOOGLE_CLIENT_SECRET: ${{ secrets.SUDOMAIL_GOOGLE_CLIENT_SECRET }}
           SUDOMAIL_BUILTIN_MICROSOFT_CLIENT_ID: ${{ secrets.SUDOMAIL_MICROSOFT_CLIENT_ID }}
           SUDOMAIL_POSTHOG_KEY: ${{ secrets.SUDOMAIL_POSTHOG_KEY }}
+          SUDOMAIL_UPDATE_KEY: ${{ vars.SUDOMAIL_UPDATE_KEY }}
       # The binary from the step above, with WebKitGTK and GTK from this Ubuntu inside.
       - name: Pack the AppImage
         run: scripts/appimage.sh

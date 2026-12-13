@@ -4,7 +4,8 @@
 //! (`Sudomail-Setup-<version>.exe` on Sudomail's GitHub releases), the installer's SHA-256, and
 //! Sudomail's Ed25519 signature of that version and checksum. The installer is not signed by
 //! Microsoft yet, so the signature is what says it is Sudomail's: the key that makes it is
-//! kept only as a GitHub secret, and the one that checks it is built in (`KEY`). An
+//! kept only as a GitHub secret, and the one that checks it is built in from
+//! `SUDOMAIL_UPDATE_KEY` (`src/update.rs`); a build without one takes no update. An
 //! installer that fails either check is never kept, and never run.
 //!
 //! A checked installer waits in `%LOCALAPPDATA%\Sudomail\Cache\update`, with the version it
@@ -20,9 +21,6 @@ use std::process::{Command, Stdio};
 use anyhow::{Context, Result, anyhow, bail};
 
 use super::{Manifest, Reporter, download, newer, work_dir};
-
-/// Sudomail's update key (in `update.rs`, shared with the Linux tarball).
-use super::UPDATE_KEY as KEY;
 
 /// The checked installer, and the file with its version, in the update folder.
 const INSTALLER: &str = "Sudomail-Setup.exe";
@@ -40,7 +38,9 @@ fn signed_text(version: &str, sha256: &str) -> String {
     )
 }
 
-/// Whether `signature` (base64) is Sudomail's for this version and checksum.
+/// Whether `signature` (base64) is `key`'s signature of this version and checksum. Tests sign
+/// with keys of their own; a build checks with `signed_by_the_build`.
+#[cfg(test)]
 fn signed_by_sudomail(key: &[u8; 32], version: &str, sha256: &str, signature: &str) -> bool {
     super::signed_with(key, &signed_text(version, sha256), signature)
 }
@@ -77,10 +77,8 @@ pub(super) fn fetch_and_unpack(
         bail!("{}", t!("system-update-error-not-signed"));
     }
     let bytes = download(agent, manifest, reporter)?;
-    if !signed_by_sudomail(
-        &KEY,
-        &manifest.version,
-        &manifest.sha256,
+    if !super::signed_by_the_build(
+        &signed_text(&manifest.version, &manifest.sha256),
         &manifest.signature,
     ) {
         bail!("{}", t!("system-update-error-not-signed"));
@@ -176,11 +174,15 @@ mod tests {
     }
 
     #[test]
-    fn a_release_signature_checks_with_the_built_in_key() {
-        // Made as the release workflow makes them (`openssl pkeyutl -sign -rawin`), with
-        // the real key, for version 0.0.0 of a file with checksum SHA.
-        let release = "NKHfY8PSAb+PaNjlTMFzkL6foO6e5QmFXdDqN91ZfZ6uRCt53yTs6SAMASQqepzFQhtTpnGqTid0ZwM3nC4fCQ==";
-        assert!(signed_by_sudomail(&KEY, "0.0.0", SHA, release));
-        assert!(!signed_by_sudomail(&KEY, "0.0.1", SHA, release));
+    fn a_release_signature_checks_as_openssl_makes_it() {
+        // `openssl pkeyutl -sign -rawin`, as the release workflow signs (`linux.yml`'s Linux
+        // tarball the same), with a key of the test's own: the build's own key comes from
+        // `SUDOMAIL_UPDATE_KEY`, and a test has no private half for one.
+        use super::super::key_from_hex;
+        let key = key_from_hex("8c07ce80139d5f98c0ffa8de495578c2e5b7db66ba6ecfc95ec57b29d6ab18b3")
+            .expect("64 hex digits");
+        let release = "XHvBvCBETi41OOS48/NWmLthZZoJYr+ULLXJbJWGYk0jOpPNTcL7qirWWaWGG95uwn5iLPx+VVcV89yrLc6pDQ==";
+        assert!(signed_by_sudomail(&key, "0.0.0", SHA, release));
+        assert!(!signed_by_sudomail(&key, "0.0.1", SHA, release));
     }
 }

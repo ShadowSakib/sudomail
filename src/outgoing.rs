@@ -370,12 +370,12 @@ impl Sudomail {
             return;
         };
         cx.spawn(async move |this, cx| {
-            let listed =
-                cx.background_executor()
-                    .spawn(async move {
-                        sudomail_core::listing::refresh(&*client, &store, View::Sent, None)
-                    })
-                    .await;
+            let listed = cx
+                .background_executor()
+                .spawn(async move {
+                    sudomail_core::listing::refresh(&*client, &store, View::Sent, None)
+                })
+                .await;
             let Ok(listed) = listed else {
                 return;
             };

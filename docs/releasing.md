@@ -58,15 +58,22 @@ The secrets:
 | `APPLE_API_KEY_P8` | macos-release | An App Store Connect API key with the **Developer** role: the text of its `AuthKey_<id>.p8` |
 | `APPLE_API_KEY_ID` | macos-release | Its key ID |
 | `APPLE_API_ISSUER_ID` | macos-release | The issuer ID shown above the keys |
-| `SUDOMAIL_WINDOWS_UPDATE_KEY` | windows-release, linux-release | The Ed25519 private key (PEM) that signs the Windows installer's and the Linux tarball's and AppImage's update feeds; its public half is `UPDATE_KEY` in `src/update.rs` |
-| `SUDOMAIL_APT_SIGNING_KEY` | linux-release | The distributor's OpenPGP private key that signs the .rpm packages and the APT, DNF and pacman repositories; its public half is `linux/sudomail-archive-key.asc` (the key files are not in the repo: supply them to make packages that add a repository) |
+| `SUDOMAIL_WINDOWS_UPDATE_KEY` | windows-release, linux-release | The Ed25519 private key (PEM) that signs the Windows installer's and the Linux tarball's and AppImage's update feeds; its public half, 64 hex digits, is the repository variable `SUDOMAIL_UPDATE_KEY` the builds embed (`UPDATE_KEY` in `src/update.rs`) |
+| `SUDOMAIL_APT_SIGNING_KEY` | linux-release | The distributor's OpenPGP private key that signs the .rpm packages and the APT, DNF and pacman repositories; its public half is the key files a distributor adds to `linux/` (none ship with the repo: the packages add a repository only when they are given them) |
 
 The maintainer keeps a copy of the last two off the repo, in `~/.config/sudomail/` (`windows-update-key.pem`,
 `apt-signing-key.asc`, mode 600). GitHub never shows a secret again, so that copy is the only way to put one back.
 
 The builds use repository secrets, which aren't signing keys: `SUDOMAIL_GOOGLE_CLIENT_ID`,
 `SUDOMAIL_GOOGLE_CLIENT_SECRET`, `SUDOMAIL_MICROSOFT_CLIENT_ID` (the [sign-in clients](#sign-in-clients)) and
-`SUDOMAIL_POSTHOG_KEY` (see Telemetry in [privacy.md](privacy.md)).
+`SUDOMAIL_POSTHOG_KEY` (see Telemetry in [privacy.md](privacy.md)). They also read one repository variable,
+`SUDOMAIL_UPDATE_KEY`: the public half of `SUDOMAIL_WINDOWS_UPDATE_KEY`, as 64 hex digits, which a release build
+embeds to check its updates. A build without it updates nothing, so set it before the first release:
+
+```sh
+openssl pkey -in ~/.config/sudomail/windows-update-key.pem -pubout -outform DER \
+  | tail -c 32 | xxd -p -c 64 | gh variable set SUDOMAIL_UPDATE_KEY
+```
 
 #### Adding or replacing the certificate
 
@@ -116,19 +123,20 @@ gh secret set SUDOMAIL_WINDOWS_UPDATE_KEY --env linux-release   < ~/.config/sudo
 gh secret set SUDOMAIL_APT_SIGNING_KEY    --env linux-release   < ~/.config/sudomail/apt-signing-key.asc
 ```
 
-To check a copy is the key in use: `openssl pkey -in ~/.config/sudomail/windows-update-key.pem -pubout` must end in the
-bytes of `UPDATE_KEY` (`41ec2d10…9ea4`), and the OpenPGP key's fingerprint must match the public key exported to
-`linux/sudomail-archive-key.asc`.
+To check a copy is the key in use: `openssl pkey -in ~/.config/sudomail/windows-update-key.pem -pubout -outform DER | tail -c
+32 | xxd -p -c 64` must print the repository variable `SUDOMAIL_UPDATE_KEY` (which a release build embeds), and the
+OpenPGP key's fingerprint must match the public key in `linux/` (which the packages install).
 
 **Replacing them is not like the Apple keys.** Installed apps trust these two by their public halves, so a new one
 reaches people only through an update signed with the old one:
 
-- **The update key:** release a version with the new public key in `UPDATE_KEY`, signed with the old key; switch the
-  secret to the new key only for the release after. If the old key is lost or leaked, Windows PCs and Linux tarballs
-  and AppImages have to install the next version by hand once.
+- **The update key:** set the repository variable `SUDOMAIL_UPDATE_KEY` to the new public key and release a version with
+  it built in, signed with the old key (old builds trust the old one, so they take it); switch the secret to the new key
+  only for the release after. If the old key is lost or leaked, Windows PCs and Linux tarballs and AppImages have to
+  install the next version by hand once.
 - **The packages' key:** publish the new public key in `linux/` and on sudomail.app/apt beside the old one, ship a
-  release whose .deb and .rpm add it, then sign with the new one. If the old key leaked, say so on the website and
-  in the release notes, since people's systems trust it until they remove it.
+  release whose .deb and .rpm add it, then sign with the new one. If the old key leaked, say so on the website and in
+  the release notes, since people's systems trust it until they remove it.
 
 ## What the command does
 
