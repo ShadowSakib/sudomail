@@ -74,12 +74,12 @@ Six color sets, each in light and dark, and the list laid out your way: beside t
 
 | Account | How Sudomail connects |
 | --- | --- |
-| Gmail, Google Workspace | IMAP and SMTP with an [app password](docs/accounts.md#gmail), or the Gmail API with your own OAuth client |
-| Outlook.com, Hotmail, Microsoft 365 | IMAP and SMTP, signed in with Microsoft (OAuth, XOAUTH2) |
+| Gmail, Google Workspace | IMAP and SMTP with an [app password](docs/accounts.md#gmail-and-google-workspace), or the Gmail API with your own OAuth client |
+| Outlook.com, Hotmail, Microsoft 365 | IMAP and SMTP, signed in with Microsoft (OAuth, XOAUTH2) with a client ID you register |
 | Fastmail, Stalwart, any JMAP server | JMAP, with an API token or the password |
-| iCloud, Yahoo, Zoho, any other | IMAP and SMTP, with the password or an app password |
+| iCloud, Yahoo, AOL, Zoho, any other | IMAP and SMTP, with the password or an app password |
 
-New mail arrives at once where the server supports it (IMAP IDLE, JMAP push), and only what changed is fetched (CONDSTORE). Passwords and sign-ins stay in your system's keychain. Not supported yet: POP3, and Exchange servers over EWS or ActiveSync. [Connecting your mail](docs/accounts.md) has the details.
+New mail arrives at once where the server supports it (IMAP IDLE, JMAP push), and only what changed is fetched (CONDSTORE). Passwords and sign-ins stay in your system's keychain. Not supported yet: POP3, and Exchange servers over EWS or ActiveSync. [Connecting your mail](docs/accounts.md) has the details, and [signing in](docs/oauth.md) the two OAuth clients and why everything else needs none.
 
 ## Install
 

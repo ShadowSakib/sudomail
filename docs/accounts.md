@@ -2,24 +2,27 @@
 
 Sudomail works with Gmail and Google Workspace, Outlook.com and Microsoft 365, Fastmail and any JMAP server, and any IMAP account. Add one from the welcome screen, or later from **Settings › Accounts**.
 
-- [Gmail](#gmail)
-- [Gmail while Google reviews Sudomail](#gmail-while-google-reviews-sudomail)
-- [Other providers](#other-providers)
+- [Gmail and Google Workspace](#gmail-and-google-workspace)
+- [Outlook.com, Hotmail and Microsoft 365](#outlookcom-hotmail-and-microsoft-365)
+- [Yahoo, AOL, iCloud and any other mail](#yahoo-aol-icloud-and-any-other-mail)
+- [Certificates](#certificates)
 - [Several accounts](#several-accounts)
 
-## Gmail
+## Gmail and Google Workspace
 
-The builds on the Releases page sign in to Google and Microsoft as they are. The steps below are for building Sudomail yourself.
+Two ways in, and the first needs nothing set up:
 
-1. In Google Cloud Console, create a project, enable the Gmail API, and create an OAuth client of type "Desktop app". Keep the consent screen in Testing mode and add yourself as a test user.
-2. Put the client in `~/.config/sudomail/oauth.env` (mode 600), never in the repo:
+- **An app password**, over IMAP and SMTP. Turn on 2-Step Verification, then make one at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). Works and school accounts, Advanced Protection accounts and keys-only accounts cannot make one.
+- **Google sign-in**, in the browser, with an OAuth client you register (a Desktop app in a Cloud project). The steps are in [Signing in](oauth.md#google). Put its two values where the app reads them: `%APPDATA%\Sudomail\oauth.env` on Windows, `~/Library/Application Support/Sudomail/oauth.env` on macOS, `~/.local/share/sudomail/oauth.env` on Linux (or the environment).
 
-   ```sh
-   SUDOMAIL_GOOGLE_CLIENT_ID=...
-   SUDOMAIL_GOOGLE_CLIENT_SECRET=...
-   ```
+  ```
+  SUDOMAIL_GOOGLE_CLIENT_ID=...
+  SUDOMAIL_GOOGLE_CLIENT_SECRET=...
+  ```
 
-3. `cargo run`, then click **Google** on the welcome screen (or, while [Google's sign-in is closed to new accounts](#gmail-while-google-reviews-sudomail), **Use Google sign-in** under the Gmail form). Google opens in your browser.
+  Without a client the **Google** card opens the app-password form instead. With one it opens Google's page.
+
+Google's consent screen in Testing mode is capped at 100 accounts and expires its refresh tokens after seven days, so a client that stays in Testing asks you to sign in again every week. Publishing it lifts both, and because `gmail.modify` is a restricted scope that takes Google's verification (and a yearly CASA assessment). The app password route avoids all of that.
 
 Sudomail asks for the `gmail.modify` scope only. It covers reading, archiving, labelling and sending; it does not allow permanent deletion (the first permanent delete in Trash asks Google for that permission, and every one asks for confirmation). Sudomail sends only when you press Send. Signing in again takes only that same Google account: another one picked in the browser is refused before anything is saved.
 
@@ -31,25 +34,13 @@ Each account shows a picture in the sidebar, the composer's From and Settings: t
 
 Your own mail wears your account's picture: in Sent, Drafts and anything waiting to be sent, and on your own messages in a conversation. Mail that arrives with your address in its From shows it only when it passed DMARC, so a forged message from "you" never looks like yours. This uses what is already on this Mac: nothing is asked of the network for it.
 
-## Gmail while Google reviews Sudomail
+## Outlook.com, Hotmail and Microsoft 365
 
-Sudomail's Gmail sign-in asks for restricted scopes, so Google reviews it (and a yearly CASA security assessment) before it is open to everyone. Until that's done, Google lets at most **100 people ever** grant Sudomail access. The cap covers the project's whole life and never resets: anyone who signs in once keeps their place, including test accounts. In December 2026 it stood at 97 of 100. Once it's full, Google shows its own "reached its user cap" page and never sends the browser back to Sudomail.
+Microsoft no longer takes an account's password over IMAP, so these sign in with Microsoft in the browser (the **Microsoft** card in Add account), and IMAP and SMTP then use the token (XOAUTH2). That needs an app registered in Microsoft Entra (free, a few minutes) whose Application (client) ID goes in `SUDOMAIL_MICROSOFT_CLIENT_ID`, in the environment or `oauth.env`; [Signing in](oauth.md#microsoft) has the exact steps and redirect URI. Without one, the card still shows and the sign-in says it is off in this copy. The refresh token is kept in the keychain; **Sign in again** renews it.
 
-So new Gmail accounts are added with an [app password](https://sudomail.app/help/app-passwords#gmail), over IMAP and SMTP, while `GOOGLE_SIGN_IN_FOR_NEW` in `src/add_account.rs` is `false`:
+## Yahoo, AOL, iCloud and any other mail
 
-- **Welcome screen.** With no account yet, it shows the same cards as Add account: **Google** opens the Gmail form, **Microsoft** opens Microsoft's sign-in, and **Another address** opens the form for any other address. Back (or Escape) on a form returns to the cards.
-- **Add account.** The **Google** card opens the Gmail form instead of Google's page: the address, an **App password** field and a **How?** link to the steps. Gmail's servers are known, so none are asked for. **Back** goes back to the cards. Settings › Accounts › Add account works the same way.
-- **A Gmail address with no password** asks for the app password, with **How?**, instead of opening Google's page.
-- **Signed in with Google before?** Under the Gmail form, **Use Google sign-in** opens Google's page as before. Someone who has granted Sudomail access before takes no new place under the cap. While Sudomail waits on Google's page from the welcome screen, **Stuck on Google's page? Use an app password** gives up on it and opens the Gmail form.
-- **Sign in again** for an account that signed in with Google keeps using Google's page: it's already counted.
-
-App passwords need 2-Step Verification on. Work and school accounts, accounts with Advanced Protection, and accounts that use only security keys can't make one, so a new Google Workspace account can't be added until the review is done.
-
-Keep the last places for Google and the CASA lab, which may need to sign in during the review: test with accounts that have signed in before. When Google has verified Sudomail, set `GOOGLE_SIGN_IN_FOR_NEW` to `true`. The Google card, the welcome screen and a Gmail address with no password go back to Google's page, and this section can go.
-
-## Other providers
-
-**Add account** takes Google, or any address with a password (Zoho, iCloud, Fastmail, Yahoo, a company's own server). A Gmail or Google Workspace address can also be added this way with an [app password](https://myaccount.google.com/apppasswords), over IMAP and SMTP; Sudomail says so if Google wants one rather than your Google password. Yahoo and AOL take only an app password, never the account's own; when theirs is turned down, Sudomail says so, and its **How?** link opens [the steps for each provider](https://sudomail.app/help/app-passwords). Sudomail finds the servers from the address (or you type them), checks that both take the password, and keeps the password in the keychain. A custom domain hosted at Google, Microsoft or Zoho is recognised from its mail (MX) records.
+**Add account** takes any address with a password (Zoho, iCloud, Fastmail, Yahoo, AOL, a company's own server). Yahoo, AOL and iCloud want an app password (or app-specific password), never the account's own; when theirs is turned down, Sudomail says so, and its **How?** link opens [the steps for each provider](https://sudomail.app/help/app-passwords). Sudomail finds the servers from the address (or you type them), checks that both take the password, and keeps the password in the keychain. Yahoo's, AOL's, iCloud's, Gmail's, Outlook's and the larger hosts' servers are built in, so a password is all those need; a custom domain is found from its SRV and `.well-known` records and its mail (MX) records, which also recognise one hosted at Google, Microsoft or Zoho.
 
 Fastmail, and any server with JMAP (Stalwart and others), has its own card. Fastmail takes the address and an API token in place of the password ([Fastmail's page for one](https://app.fastmail.com/settings/security/tokens); give it Mail, and Email submission to send). Other servers take your password, or an app password or API key where the server makes them, all in the one field. Sudomail finds the JMAP session from the address: Fastmail's for its domains and for a domain whose mail Fastmail runs, else where the domain's `_jmap._tcp` record points, the domain's own `.well-known/jmap`, or its `mail.` server. It checks that the token or password can read and send as that address, and keeps it in the keychain. Under the form, **Use IMAP instead** (**Use a password instead** for Fastmail) adds the account over IMAP. An address with JMAP typed under **Another address** with no password goes to the same form; with a password it is added over IMAP, as before. When a token is revoked or a password changes, **Sign in again**, or **New token** in Settings › Accounts, asks for whichever the account uses.
 
@@ -57,7 +48,9 @@ Such an account's folders are its labels and archiving moves to its Archive fold
 
 An IMAP account signed in with a password can switch to JMAP when its server offers it. Open the account in **Settings › Accounts** (its pencil) and select **Check for JMAP** in Sign-in: Sudomail asks the server only then, never on its own. If the server has JMAP, select **Switch to JMAP** to open the sign-in form; otherwise the row says so, and you can check again. Finish queued work, scheduled sends and snoozes first. Sign in to switch: the account keeps its place, aliases and signatures, the IMAP sign-in and the mail kept for it are removed from this device, and Sudomail downloads the mail again. If you use Assistants, grant access again for the switched account.
 
-Outlook.com, Hotmail and Microsoft 365 sign in with Microsoft in the browser (the **Microsoft** card in Add account). That needs `SUDOMAIL_MICROSOFT_CLIENT_ID` (an app registered with Microsoft) in `~/.config/sudomail/oauth.env`; the sign-in is kept in the keychain, and IMAP and SMTP use it (XOAUTH2).
+## Certificates
+
+Nothing is installed by hand. Every connection checks its certificate against the host it asked for, using Mozilla's roots compiled into the app and the operating system's own store (the Windows certificate store, the Keychain, the Linux CA bundle), so a public certificate works as it is and a corporate or antivirus TLS proxy works once its CA is in the system store. There is no switch to turn checking off. A local server with a self-signed certificate (Proton Mail Bridge, say) is the one exception: Sudomail offers its SHA-256 fingerprint to trust in the account's sign-in, and only while the host is on this computer.
 
 ## Apple Contacts
 

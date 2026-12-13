@@ -23,7 +23,7 @@ Sudomail builds GPUI 0.3.0 with a patch (`patches/gpui.patch`: what GPUI does no
 
 Sudomail's mail engine is vendored in `core/` as `sudomail-core`; Cargo builds it from the path in `Cargo.toml`, so one checkout builds the whole app. To change the engine and the app together, see [Working on the engine](#working-on-the-engine).
 
-Without an account set up, or with `SUDOMAIL_DEMO=1`, Sudomail runs on built-in sample data and never touches the network. To use a real account in a build of your own, see [Connecting your mail](accounts.md#gmail).
+Without an account set up, or with `SUDOMAIL_DEMO=1`, Sudomail runs on built-in sample data and never touches the network. To use a real account in a build of your own, see [Connecting your mail](accounts.md#gmail-and-google-workspace) and [Signing in](oauth.md).
 
 To build on Windows, it needs Rust 1.100 or newer on the MSVC toolchain (Visual Studio's Build Tools with the C++ workload), Strawberry Perl and NASM on `PATH`, and the WebView2 runtime (part of Windows 11 and current Windows 10). Windows has no CommonCrypto, so the encrypted store's SQLCipher takes its crypto from OpenSSL: build with `--features vendored-openssl`, which compiles OpenSSL too (it is what `.github/workflows/windows.yml` does).
 

@@ -3642,9 +3642,10 @@ impl Sudomail {
         let jmap_password = jmap && self.jmap_password(&self.account_id);
         let gmail_password = servers.is_some_and(|s| s.is_gmail());
         let microsoft = self.is_microsoft(&self.account_id);
-        // No account yet, while Google's sign-in is closed to new accounts: Gmail comes in
-        // with an app password (`add_account::GOOGLE_SIGN_IN_FOR_NEW`).
-        let first_gmail = !add_account::GOOGLE_SIGN_IN_FOR_NEW && self.settings.accounts.is_empty();
+        // No account yet, while Google's sign-in is not set up: Gmail comes in with an app
+        // password (`add_account::google_sign_in_for_new`).
+        let google = add_account::google_sign_in_for_new(self.config.is_some());
+        let first_gmail = !google && self.settings.accounts.is_empty();
         let (title, message, action): (SharedString, SharedString, Option<SharedString>) =
             match &self.status {
                 Status::SignedOut if microsoft => (

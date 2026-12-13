@@ -735,4 +735,23 @@ mod tests {
         assert!(key_from_hex(&"zz".repeat(32)).is_none());
         assert!(key_from_hex("").is_none());
     }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        /// Versions form a strict order: nothing is newer than itself, two versions are never
+        /// each newer than the other, and "newer" carries through three of them.
+        #[test]
+        fn versions_form_a_strict_order(
+            a in "[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}",
+            b in "[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}",
+            c in "[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}",
+        ) {
+            prop_assert!(!newer(&a, &a), "{a}");
+            prop_assert!(!(newer(&a, &b) && newer(&b, &a)), "{} and {}", a, b);
+            if newer(&a, &b) && newer(&b, &c) {
+                prop_assert!(newer(&a, &c), "{a} > {b} > {c}");
+            }
+        }
+    }
 }

@@ -39,7 +39,7 @@ SUDOMAIL_DEMO=1 cargo run         # the same, even with an account set up
 ```
 
 Without an OAuth client in `~/.config/sudomail/oauth.env`, Sudomail runs on built-in sample data and never touches the
-network. That's all most changes need. To use a real account, follow [Connecting your mail](docs/accounts.md#gmail)
+network. That's all most changes need. To use a real account, follow [Connecting your mail](docs/accounts.md#gmail-and-google-workspace)
 with a Google Cloud project of your own. Never commit a client id, a secret or a token.
 
 Test copies of the app should never touch your real mail store. Run them with a throwaway home folder:

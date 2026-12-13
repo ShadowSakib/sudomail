@@ -616,4 +616,32 @@ mod tests {
         assert_eq!(sent(0, now), "");
         assert_eq!(sent(i64::MAX, now), "");
     }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        /// Any moment at all, the whole range of an i64: a time that cannot be shown is
+        /// empty, never a panic.
+        #[test]
+        fn any_moment_shows_a_time_or_nothing(timestamp_ms: i64) {
+            let now = Local::now();
+            for pattern in [
+                TIME,
+                HOUR,
+                FULL_WEEKDAY,
+                DAY_MONTH,
+                DAY_MONTH_YEAR,
+                FULL_WEEKDAY_DAY_MONTH,
+                MONTH,
+                WEEKDAY_TIME,
+                WEEKDAY_DAY_TIME,
+                FULL_DAY,
+                MONTH_YEAR,
+                LONG,
+            ] {
+                let _ = millis(timestamp_ms, pattern);
+            }
+            let _ = sent(timestamp_ms, now);
+        }
+    }
 }

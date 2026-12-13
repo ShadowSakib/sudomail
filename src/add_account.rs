@@ -38,13 +38,15 @@ static GOOGLE_LOGO: std::sync::LazyLock<Arc<gpui::Image>> = std::sync::LazyLock:
     ))
 });
 
-/// Whether a new Gmail account signs in with Google in the browser. Off while Google
-/// reviews Sudomail: until then Google lets at most 100 people ever grant it access, and
-/// that cap is nearly used up, so new Gmail accounts are added with an app password
-/// instead (`docs/accounts.md`, Gmail while Google reviews Sudomail). Accounts that signed
-/// in with Google before keep doing so, and can still choose it. Turn it on once Google
-/// has verified Sudomail.
-pub(super) const GOOGLE_SIGN_IN_FOR_NEW: bool = false;
+/// Whether a new Gmail account signs in with Google in the browser: when this build has an
+/// OAuth client of its own (`SUDOMAIL_GOOGLE_CLIENT_ID` and `_SECRET`, in the environment or
+/// `oauth.env`, `docs/oauth.md`). Without one Google has nothing to sign in to, so Gmail is
+/// added with an app password instead, which needs no client at all. A self-built Sudomail
+/// uses its own Cloud project, so the review cap that keeps upstream's copy on app passwords
+/// does not apply.
+pub(super) fn google_sign_in_for_new(configured: bool) -> bool {
+    configured
+}
 
 /// Fastmail's page for making an API token.
 const FASTMAIL_TOKENS: &str = "https://app.fastmail.com/settings/security/tokens";
@@ -615,7 +617,7 @@ impl Sudomail {
         sheet.busy = false;
         match outcome {
             Checked::Google => {
-                match google_without_password(GOOGLE_SIGN_IN_FOR_NEW, self.config.is_some()) {
+                match google_without_password(google_sign_in_for_new(self.config.is_some())) {
                     Ok(()) => {
                         self.close_account_sheet(cx);
                         self.add_google_account(cx);
@@ -1611,19 +1613,18 @@ enum Checked {
 
 /// Runs off the main thread: discovery (unless the servers were typed), then a sign-in to
 /// each server.
-/// A Google address with no password typed: Google's sign-in in the browser (`Ok`), or
-/// the password asked for. While that sign-in is closed to new accounts (`open`), it is
-/// Google's app password, with the button to make one.
-fn google_without_password(open: bool, set_up: bool) -> Result<(), Problem> {
-    match (open, set_up) {
-        (true, true) => Ok(()),
-        (false, _) => Err(Problem {
-            text: t!("accounts-google-app-password-only"),
-            app_password: Some(AppPasswordProvider::Google),
-            fix: None,
-        }),
-        (true, false) => Err(t!("accounts-type-password").into()),
+/// A Google address with no password typed: Google's sign-in in the browser when this build
+/// has a client of its own (`sign_in`), else the password asked for, with Google's app
+/// password and the button to make one.
+fn google_without_password(sign_in: bool) -> Result<(), Problem> {
+    if sign_in {
+        return Ok(());
     }
+    Err(Problem {
+        text: t!("accounts-google-app-password-only"),
+        app_password: Some(AppPasswordProvider::Google),
+        fix: None,
+    })
 }
 
 fn find_and_check(email: &str, typed_password: &str, typed: Option<Servers>) -> Checked {
@@ -2540,6 +2541,7 @@ impl Sudomail {
 
     /// Google and Microsoft sign in in the browser; another address shows the form.
     fn choose_account(&mut self, choice: Choice, cx: &mut Context<Self>) {
+        let google = google_sign_in_for_new(self.config.is_some());
         let Some(sheet) = &mut self.account_sheet else {
             return;
         };
@@ -2555,7 +2557,7 @@ impl Sudomail {
             return;
         }
         match choice {
-            Choice::Google if GOOGLE_SIGN_IN_FOR_NEW => {
+            Choice::Google if google => {
                 self.close_account_sheet(cx);
                 self.add_google_account(cx);
             }
@@ -2687,7 +2689,7 @@ impl Sudomail {
                 let (title, detail, logo): (SharedString, SharedString, AnyElement) = match choice {
                     Choice::Google => (
                         "Google".into(),
-                        if GOOGLE_SIGN_IN_FOR_NEW {
+                        if google_sign_in_for_new(self.config.is_some()) {
                             t!("accounts-card-google")
                         } else {
                             t!("accounts-card-google-app-password")
@@ -3232,14 +3234,13 @@ mod tests {
     }
 
     #[test]
-    fn a_google_address_with_no_password_asks_for_an_app_password_while_sign_in_is_closed() {
-        assert!(google_without_password(true, true).is_ok());
-        let closed = google_without_password(false, true).unwrap_err();
-        assert_eq!(closed.app_password, Some(AppPasswordProvider::Google));
-        assert!(closed.text.contains("app password"));
-        // Not set up (a copy built without Google's client): the password, plainly.
-        let missing = google_without_password(true, false).unwrap_err();
-        assert_eq!(missing.app_password, None);
+    fn a_google_address_with_no_password_signs_in_only_when_a_client_is_set_up() {
+        assert!(google_without_password(true).is_ok());
+        let missing = google_without_password(false).unwrap_err();
+        assert_eq!(missing.app_password, Some(AppPasswordProvider::Google));
+        assert!(missing.text.contains("app password"));
+        assert!(google_sign_in_for_new(true));
+        assert!(!google_sign_in_for_new(false));
     }
 
     #[test]

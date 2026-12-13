@@ -207,25 +207,54 @@ impl Config {
     }
 }
 
-/// One OAuth setting: from the environment, then `~/.config/sudomail/oauth.env`, then the
-/// one a release build was made with (see `built_in`). `None` when none has it.
+/// One OAuth setting: from the environment, then `oauth.env` where the app keeps its files
+/// (`paths::data_dir`, `%APPDATA%\Sudomail` on Windows), then `~/.config/sudomail/oauth.env`,
+/// then the one a release build was made with (see `built_in`). `None` when none has it.
 pub(crate) fn oauth_setting(key: &str) -> Option<String> {
     let set = |value: String| (!value.is_empty()).then_some(value);
     std::env::var(key)
         .ok()
         .and_then(set)
         .or_else(|| {
-            let file = std::env::var_os("HOME")
-                .map(|home| std::path::Path::new(&home).join(".config/sudomail/oauth.env"))
-                .and_then(|path| std::fs::read_to_string(path).ok())?;
-            file.lines().find_map(|line| {
-                let (name, value) = line.split_once('=')?;
-                (name.trim() == key)
-                    .then(|| value.trim().trim_matches('"').to_string())
-                    .and_then(set)
-            })
+            oauth_files()
+                .into_iter()
+                .find_map(|path| std::fs::read_to_string(path).ok().and_then(|file| value_in(&file, key)))
         })
         .or_else(|| built_in(key).map(str::to_string).and_then(set))
+}
+
+/// `key`'s value in an `oauth.env` file: one `NAME=value` per line, quotes allowed around the
+/// value, other lines passed over. `None` when the file does not name it.
+fn value_in(file: &str, key: &str) -> Option<String> {
+    file.lines().find_map(|line| {
+        let (name, value) = line.split_once('=')?;
+        (name.trim() == key)
+            .then(|| value.trim().trim_matches('"').trim().to_string())
+            .filter(|value| !value.is_empty())
+    })
+}
+
+/// The files an OAuth client is read from, in order: the app's data folder (set by the front
+/// end before anything opens, so it is `%APPDATA%\Sudomail` on Windows), the Mac's Application
+/// Support folder (where the Mac app keeps its files without setting them), then the older
+/// `~/.config/sudomail` (where Windows means `USERPROFILE`, as `HOME` is usually unset).
+fn oauth_files() -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    if let Some(dir) = crate::paths::data_dir() {
+        files.push(dir.join("oauth.env"));
+    }
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+    if let Some(home) = home {
+        let home = std::path::Path::new(&home);
+        if cfg!(target_os = "macos") {
+            files.push(home.join("Library/Application Support/Sudomail/oauth.env"));
+        }
+        let old = home.join(".config/sudomail/oauth.env");
+        if !files.contains(&old) {
+            files.push(old);
+        }
+    }
+    files
 }
 
 /// The OAuth clients a release build carries, so that anyone can sign in without setting
@@ -5903,5 +5932,24 @@ mod tests {
         let changes = client.history("5").unwrap();
         assert_eq!(changes.new_unread_inbox, ["both"]);
         assert_eq!(changes.new_unread_elsewhere, ["f1"]);
+    }
+
+    #[test]
+    fn an_oauth_file_is_read_by_name_with_quotes_or_without() {
+        let file = "# a comment\n\
+                    SUDOMAIL_GOOGLE_CLIENT_ID = 1234-abc.apps.googleusercontent.com\n\
+                    SUDOMAIL_MICROSOFT_CLIENT_ID=\"00000000-0000-0000-0000-000000000000\"\n\
+                    SUDOMAIL_GOOGLE_CLIENT_SECRET=\n";
+        assert_eq!(
+            value_in(file, "SUDOMAIL_GOOGLE_CLIENT_ID").as_deref(),
+            Some("1234-abc.apps.googleusercontent.com")
+        );
+        assert_eq!(
+            value_in(file, "SUDOMAIL_MICROSOFT_CLIENT_ID").as_deref(),
+            Some("00000000-0000-0000-0000-000000000000")
+        );
+        // An empty value is not one, and a comment never is.
+        assert_eq!(value_in(file, "SUDOMAIL_GOOGLE_CLIENT_SECRET"), None);
+        assert_eq!(value_in(file, "# a comment"), None);
     }
 }

@@ -172,12 +172,13 @@ pub fn has_draft(mail: &Mail) -> bool {
     mail.labels.iter().any(|label| label == "DRAFT")
 }
 
-/// Up to two initials: "Mira Kovač" gives "MK", "stripe" gives "S".
+/// Up to two initials: "Mira Kovač" gives "MK", "stripe" gives "S". A letter whose uppercase
+/// is longer ("ß" is "SS") still counts as one, so the avatar never draws more than two.
 pub fn initials(name: &str) -> String {
     name.split_whitespace()
         .filter_map(|word| word.chars().find(|c| c.is_alphanumeric()))
-        .take(2)
         .flat_map(char::to_uppercase)
+        .take(2)
         .collect()
 }
 
@@ -783,5 +784,23 @@ mod tests {
             e.html = None;
         }
         assert!(!m.has_html());
+    }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        /// The avatar is two letters wide ("Mira Kovač" is "MK"). A letter whose uppercase is
+        /// longer than itself ("ß" is "SS") must not make the avatar wider; a name with no
+        /// letters or digits has no initials.
+        #[test]
+        fn initials_are_two_letters_at_most(name in "\\PC{0,24}") {
+            let initials = initials(&name);
+            let letters = initials.chars().count();
+            prop_assert!(letters <= 2, "initials({name:?}) = {initials:?}, {letters} letters");
+            prop_assert!(initials.chars().all(char::is_alphanumeric), "initials({name:?}) = {initials:?}");
+            if !name.chars().any(char::is_alphanumeric) {
+                prop_assert!(initials.is_empty(), "initials({name:?}) = {initials:?}");
+            }
+        }
     }
 }

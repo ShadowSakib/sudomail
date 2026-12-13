@@ -6054,4 +6054,30 @@ mod tests {
         assert!(!older.exists() && !earlier_version.exists());
         assert!(since.exists());
     }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        /// Every chip lands on exactly one line and no line is empty: a details row's lines
+        /// partition what was laid out, however narrow the room (the cut-name bugs).
+        #[test]
+        fn every_chip_lands_on_one_line(
+            widths in proptest::collection::vec(1.0f32..400.0, 0..30),
+            room in 0.0f32..900.0,
+        ) {
+            let lines = chip_lines(&widths, room);
+            prop_assert_eq!(lines.iter().sum::<usize>(), widths.len());
+            prop_assert!(lines.iter().all(|&chips| chips > 0));
+        }
+
+        /// The conversation's stack lists every message once, never twice, in whichever order
+        /// the setting asks for.
+        #[test]
+        fn the_stack_lists_every_message_once(earlier in 0usize..50, newest_first: bool) {
+            let order = stack_order(earlier, newest_first);
+            let mut sorted = order.clone();
+            sorted.sort_unstable();
+            prop_assert_eq!(sorted, (0..=earlier).collect::<Vec<_>>());
+        }
+    }
 }

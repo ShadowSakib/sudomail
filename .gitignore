@@ -1,4 +1,7 @@
 /target
+# The vendored engine is its own workspace: its build folder and lockfile are local.
+/core/target/
+/core/Cargo.lock
 .DS_Store
 dist/
 

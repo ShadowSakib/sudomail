@@ -6008,4 +6008,25 @@ mod tests {
         take_over(&mut kept, &mut files, vec![read("a")]);
         assert_eq!(files.len(), 1);
     }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        /// A subject is the same as itself, and sameness goes both ways (threading asks it
+        /// both ways round when it merges two threads).
+        #[test]
+        fn a_subject_matches_as_the_other_way_round(a in "\\PC{0,60}", b in "\\PC{0,60}") {
+            prop_assert!(same_subject(&a, &a), "{a:?}");
+            prop_assert_eq!(same_subject(&a, &b), same_subject(&b, &a), "{:?} vs {:?}", a, b);
+        }
+
+        /// Spacing around a subject and Gmail's "(no subject)" never make two subjects that
+        /// read the same differ.
+        #[test]
+        fn spacing_and_an_empty_subject_read_the_same(subject in "\\PC{0,30}", spaces in 0usize..4) {
+            let padded = format!("{}{}{}", " ".repeat(spaces), subject.trim(), " ".repeat(spaces));
+            prop_assert!(same_subject(&padded, subject.trim()));
+            prop_assert!(same_subject(" (NO SUBJECT) ", "\t(no subject)"));
+        }
+    }
 }
