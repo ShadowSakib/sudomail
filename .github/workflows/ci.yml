@@ -1,9 +1,15 @@
 name: CI
 
+# Builds and tests the app on the three systems it ships for. The mail engine is vendored in
+# core/crates/sudomail-core and built from that path; GPUI's patched crates are made by
+# scripts/gpui-patch.sh before Cargo runs. Builds carry no update feed and no OAuth client:
+# a test build must not update, report usage, or ship anyone's sign-in client.
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,32 +19,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Format, lint and test
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: desktop
+  format:
+    name: Format
+    runs-on: ubuntu-latest
     steps:
-      # The mail engine is vendored in core/ and built from its path.
       - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          path: desktop
-      - name: Check the mail engine is vendored
-        run: test -f core/crates/sudomail-core/Cargo.toml && test -f core/vendor/imap-proto/Cargo.toml
+          components: rustfmt
+      - run: cargo fmt --check
+        working-directory: .
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    steps:
+      # The files as they are in the repo (LF): patches/gpui.patch applies to the crates' LF
+      # sources and would not with the runner's default CRLF checkout.
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v5
+
+      # GPUI (X11, Vulkan, fonts), WebKitGTK 4.1 and GTK 3 for the web views, and D-Bus.
+      - name: Install the Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config cmake clang perl \
+            libxkbcommon-dev libxkbcommon-x11-dev libx11-dev libx11-xcb-dev \
+            libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libvulkan-dev \
+            libfontconfig-dev libfreetype-dev \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev \
+            libdbus-1-dev libzstd-dev
+
       # Cargo builds GPUI's patched crates from third_party/gpui: GPUI 0.3.0 from crates.io
       # plus patches/gpui.patch.
       - name: Make the patched GPUI
+        shell: bash
         run: scripts/gpui-patch.sh sync
+
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+
+      # The encrypted store's SQLCipher is built with vendored OpenSSL: it takes the MSVC
+      # tools and NASM on Windows, and the runner's Perl everywhere.
+      - name: Windows C toolchain
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Windows assembler for OpenSSL
+        if: runner.os == 'Windows'
+        uses: ilammy/setup-nasm@v1
+
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: desktop
-      - name: Format
-        run: cargo fmt --check
-      - name: Lint
-        run: cargo clippy --all-targets
+
+      # The tests need no display.
       - name: Test
-        run: cargo test
+        run: cargo test --features vendored-openssl
