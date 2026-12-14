@@ -1,0 +1,10 @@
+# Build output and local working copies, not part of the Linux build. The repository's own
+# .git goes in: scripts/gpui-patch.sh makes third_party/gpui with git.
+target
+core/target
+third_party
+.github
+dist
+tasks
+*.exe
+*.log
