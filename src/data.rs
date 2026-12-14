@@ -178,6 +178,9 @@ pub fn initials(name: &str) -> String {
     name.split_whitespace()
         .filter_map(|word| word.chars().find(|c| c.is_alphanumeric()))
         .flat_map(char::to_uppercase)
+        // A letter's uppercase can carry a mark of its own ("ẗ" becomes "T" plus a combining
+        // diaeresis): the avatar shows letters only.
+        .filter(|c| c.is_alphanumeric())
         .take(2)
         .collect()
 }
@@ -787,6 +790,15 @@ mod tests {
     }
 
     use proptest::prelude::*;
+
+    /// A letter whose uppercase is itself plus a combining mark ("ẗ" is "T" and a diaeresis)
+    /// leaves the mark out, and its expanded form ("ß" is "SS") still counts as two.
+    #[test]
+    fn initials_leave_combining_marks_out() {
+        assert_eq!(initials("ẗ"), "T");
+        assert_eq!(initials("ΐ"), "Ι");
+        assert_eq!(initials("ß ß"), "SS");
+    }
 
     proptest! {
         /// The avatar is two letters wide ("Mira Kovač" is "MK"). A letter whose uppercase is
