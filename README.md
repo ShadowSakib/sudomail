@@ -35,6 +35,7 @@
   </p>
 
   <p>
+    <a href="#download">Download</a> ·
     <a href="#features">Features</a> ·
     <a href="#themes">Themes</a> ·
     <a href="#install">Build</a> ·
@@ -80,6 +81,12 @@ Six color sets, each in light and dark, and the list laid out your way: beside t
 | iCloud, Yahoo, AOL, Zoho, any other | IMAP and SMTP, with the password or an app password |
 
 New mail arrives at once where the server supports it (IMAP IDLE, JMAP push), and only what changed is fetched (CONDSTORE). Passwords and sign-ins stay in your system's keychain. Not supported yet: POP3, and Exchange servers over EWS or ActiveSync. [Connecting your mail](docs/accounts.md) has the details, and [signing in](docs/oauth.md) the two OAuth clients and why everything else needs none.
+
+## Download
+
+Prebuilt Windows builds are on the [Releases page](https://github.com/ShadowSakib/sudomail/releases/latest). Download `sudomail.exe` and run it. It is a single file and needs no installer. The build is not code-signed, so Windows SmartScreen may ask you to confirm the first time.
+
+macOS and Linux build from source, as below.
 
 ## Install
 
