@@ -1525,12 +1525,10 @@ impl Sudomail {
         }
         // Without Google's sign-in set up, an account with its own servers still opens: the
         // sample mail is only for when there is nothing else to show.
-        let demo = sample
-            || (config.is_none()
-                && !settings
-                    .accounts
-                    .iter()
-                    .any(|a| a.kind() != AccountKind::Gmail));
+        // Sample mail is only for screenshots (SUDOMAIL_SCREEN) and explicit demos
+        // (SUDOMAIL_DEMO). A normal launch with no account yet shows the welcome screen
+        // rather than a sample mailbox whose Team, Calendar and Newsletters rows do nothing.
+        let demo = sample;
         let mails = if demo { inbox() } else { Vec::new() };
         // Sample data never asks the network or the real store for pictures.
         let picture_lookup: Arc<dyn pictures::Lookup> = if demo {

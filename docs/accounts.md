@@ -36,7 +36,7 @@ Your own mail wears your account's picture: in Sent, Drafts and anything waiting
 
 ## Outlook.com, Hotmail and Microsoft 365
 
-Microsoft no longer takes an account's password over IMAP, so these sign in with Microsoft in the browser (the **Microsoft** card in Add account), and IMAP and SMTP then use the token (XOAUTH2). That needs an app registered in Microsoft Entra (free, a few minutes) whose Application (client) ID goes in `SUDOMAIL_MICROSOFT_CLIENT_ID`, in the environment or `oauth.env`; [Signing in](oauth.md#microsoft) has the exact steps and redirect URI. Without one, the card still shows and the sign-in says it is off in this copy. The refresh token is kept in the keychain; **Sign in again** renews it.
+Microsoft no longer takes an account's password over IMAP, so these sign in with Microsoft in the browser (the **Microsoft** card in Add account), and IMAP and SMTP then use the token (XOAUTH2). That needs an app registered in Microsoft Entra (free, a few minutes) whose Application (client) ID goes in `SUDOMAIL_MICROSOFT_CLIENT_ID`, in the environment or `oauth.env`; [Signing in](oauth.md#microsoft) has the exact steps and redirect URI. Without one, the **Microsoft** card is not offered (there would be nothing to sign in to), and Gmail falls back to its app-password form. The refresh token is kept in the keychain; **Sign in again** renews it.
 
 ## Yahoo, AOL, iCloud and any other mail
 

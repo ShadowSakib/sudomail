@@ -123,8 +123,8 @@ With the file in place, start the app and add an account:
 
 - **Google** with a client opens Google's page; without one it opens the Gmail app-password
   form instead.
-- **Microsoft** with a client opens Microsoft's page; without one it says signing in with
-  Microsoft is off in this copy.
+- **Microsoft** with a client shows its card in Add account and opens Microsoft's page;
+  without one the card is not offered at all, since there is nothing to sign in to.
 
 If a value is wrong, the app says what failed. A client ID that is not a GUID is refused for
 Microsoft; a Google client whose secret is missing is not used.
